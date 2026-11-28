@@ -4,6 +4,20 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Grand finale rebalanced: spokes over rings — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The Grand finale's parts are rebalanced so the spokes
+  read instead of the rings: the 12 rays now take half the fleet (120
+  of the 240-drone original, 7–8 per ray) and the rings share the rest
+  (outer 72, mid 41, core 7). The old split (95 + 65 + 8 + 72) put 120
+  drones on the two rings and only 54 on the rays, 4–5 per ray, so it
+  read as a ship's steering wheel. At 180 drones that is now outer 54
+  / mid 31 / core 5 / rays 90. The picture is essentially the same size
+  (70.2 × 70.2m, was 71.0 × 71.0m), the swept range 3.3–76.7m (was
+  3.7–76.3m, still above ground at the default altitude), the closest
+  pair still exactly 1.5m, and the rotation is unaffected (it is
+  shape-agnostic). The finale GIF was re-rendered from the new shape.
+
 ## Per-letter drone counts on the workbench — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The workbench now shows the actual drones per letter

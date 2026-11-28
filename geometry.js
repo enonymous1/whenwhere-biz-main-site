@@ -229,10 +229,14 @@ var WhenWhereGeometry = (function () {
      */
     function finalePts(n) {
       var cx = W/2, cy = H/2;
-      // Split n across the four parts in the same proportions as the
-      // 240-drone original (95 + 65 + 8 + 72); the remainder goes to
+      // Split n across the four parts so the spokes read, not the
+      // rings: the rays take half the fleet (120 of the 240-drone
+      // original, 7-8 per ray), the rings share the rest (outer 72,
+      // mid 41, core 7). The old split (95 + 65 + 8 + 72) put 120
+      // drones on the two rings and only 54 on the rays, 4-5 per ray,
+      // so it read as a ship's steering wheel. The remainder goes to
       // the rays so the total is exactly n.
-      var outer = Math.round(n * 95 / 240), mid = Math.round(n * 65 / 240), core = Math.round(n * 8 / 240);
+      var outer = Math.round(n * 72 / 240), mid = Math.round(n * 41 / 240), core = Math.round(n * 7 / 240);
       var rays = n - outer - mid - core;
       var pts = circlePts(cx, cy, 175, outer).concat(circlePts(cx, cy, 118, mid));
       pts = pts.concat(circlePts(cx, cy, 15, core));

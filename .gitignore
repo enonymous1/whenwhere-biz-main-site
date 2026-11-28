@@ -1,1 +1,4 @@
 node_modules/
+# types.ts emits an empty types.js (types only, never loaded by any
+# page) — the one generated file that is NOT committed.
+types.js

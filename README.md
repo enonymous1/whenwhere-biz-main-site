@@ -163,40 +163,49 @@ python3 tools/build.py --check   # exit 0 if index.html matches a fresh build, 1
 python3 tools/build.py --help
 ```
 
-### Type-checking the page scripts
+### Building the page scripts (TypeScript)
 
-`config.js` + `geometry.js` + `studio.js` carry JSDoc types
-(`// @ts-check` at the top of each file). The shapes live in
-`types.d.ts` — the `.js` files reference them via JSDoc `import()`
-types, so there is one definition of each type. The checker verifies
-them and emits nothing — the `.js` files are the shipped code, and
-`types.d.ts` is never loaded by the browser. Run it after editing any
-of the three `.js` files (or `types.d.ts`):
+The page scripts are TypeScript: `config.ts` + `rules.ts` +
+`geometry.ts` + `studio.ts` at the root, `workbench/workbench.ts` +
+`workbench/skyc.ts` + `workbench/venue-map.ts`, and `preview-3d.ts`
+(an ES module — the rest are classic scripts). The shared types live
+in `types.ts` (global, no exports — the classic scripts see them
+without importing). `tsc` emits the `.js` files the pages load, in
+place; edit a `.ts` file and rebuild:
 
 ```bash
 npm ci            # once, to install TypeScript (dev-only)
-npx tsc --noEmit  # exit 0 when the types are clean
+npm run build     # tsc — emits the .js files the pages load
+npm run typecheck # tsc --noEmit — checks without emitting
 ```
 
-It is deliberately not strict (see `tsconfig.json`): it catches shape
-mistakes in the geometry + config, not every `getElementById` null.
-The check also runs in CI, alongside the smoke + geometry tests.
+The emitted `.js` are committed (a gitignored `.js` would not reach
+the Pages artifact, so the deployed site would have no scripts), and
+`.gitattributes` marks them `linguist-generated` so the Languages bar
+counts the `.ts` sources. `types.ts` emits an empty `types.js` that
+is gitignored and never loaded. The check is deliberately not strict
+(see `tsconfig.json`): it catches shape mistakes in the geometry +
+config, not every `getElementById` null. The build also runs in CI,
+before the smoke + geometry tests, and a PR fails if the committed
+`.js` differ from a fresh build.
 
 The deployed page carries a `<!-- whenwhere-drone-light-shows v1.5.1 -->`
 comment at the top so it can be traced to a build; releases are listed
 in [CHANGELOG.md](CHANGELOG.md). To release a new version, bump that
 comment in `index.html` and add a section to the changelog.
 
-The page's JavaScript lives in `studio.js` — the Formation Studio
+The page's scripts live in `studio.ts` — the Formation Studio
 renderer, the inquiry form, the package shortcuts, and the mobile
-nav — with the launch settings in `config.js` (loaded before it).
-The formation geometry itself lives in `geometry.js`, loaded between
-`config.js` and `studio.js`: a `WhenWhereGeometry.create(W, H,
+nav — with the launch settings in `config.ts` (loaded before it).
+The formation geometry itself lives in `geometry.ts`, loaded between
+`config.ts` and `studio.ts`: a `WhenWhereGeometry.create(W, H,
 palettes)` factory that returns the formation functions, the word
 renderer, and TUNING bound to a canvas of W×H (the drone page passes
-900×732). `studio.js` calls it once and aliases the functions it uses;
+900×732). `studio.ts` calls it once and aliases the functions it uses;
 the same file is what the workbench will load, so the geometry is
-never duplicated. Edit them there, never inline: `index.html` carries
+never duplicated. Edit the `.ts` sources and run `npm run build` —
+the `.js` files the pages load are generated, never edited by hand.
+Edit them there, never inline: `index.html` carries
 no inline executable script (only the JSON-LD data block), and the
 build fails if one appears, because the page's Content Security Policy
 allows `script-src 'self'` only.
@@ -541,7 +550,7 @@ crossings.
   ground zone can stay tight; the stats line shows the actual lowest
   and highest drone and the grid footprint, and warns if the highest
   drone would exceed the ceiling, or the closest pair would fall under
-  the minimum distance). The limits live in one place — `rules.js` at
+  the minimum distance). The limits live in one place — `rules.ts` at
   the repo root, the FAA Part 107 baseline (120m ceiling, 0.5m takeoff
   floor, 1.5m minimum distance) plus an optional per-venue override,
   so a venue with a waiver only edits that file and the preview, the
@@ -607,12 +616,14 @@ whenwhere-drone-light-shows/
 │   └── Code.gs                 # Apps Script doPost for the inquiry Sheet
 ├── index.html                  # the page (source of truth — see Local Development)
 ├── style.css                   # the page's CSS, linked from index.html
-├── config.js                   # launch settings (endpoint, fleet, palettes, cooldown, dates, content CSV)
-├── geometry.js                 # formation geometry (createGeometry factory: shapes, words, TUNING)
-├── studio.js                   # page JavaScript (studio renderer, form, shortcuts, nav, content loader)
-├── types.d.ts                  # shared types (the canonical typedefs; referenced by config.js + geometry.js + studio.js)
-├── tsconfig.json               # TypeScript check settings for config.js + geometry.js + studio.js + types.d.ts (no emit)
-├── package.json                # dev-only: TypeScript for the type check
+├── config.ts                  # launch settings (endpoint, fleet, palettes, cooldown, dates, content CSV) — emits config.js
+├── rules.ts                   # flight rules (FAA baseline + venue override) — emits rules.js
+├── geometry.ts                # formation geometry (createGeometry factory: shapes, words, TUNING) — emits geometry.js
+├── studio.ts                  # page TypeScript (studio renderer, form, shortcuts, nav, content loader) — emits studio.js
+├── preview-3d.ts              # 3D preview (ES module, imports vendored Three.js) — emits preview-3d.js
+├── types.ts                   # shared types (the canonical typedefs; global, no exports) — emits an empty, gitignored types.js
+├── tsconfig.json              # TypeScript build settings (emit in place; the .js are committed)
+├── package.json               # dev-only: TypeScript (npm run build / npm run typecheck)
 ├── package-lock.json           # pins the TypeScript version
 ├── content.json                # the page content, local fallback for the Sheet
 ├── tools/
@@ -620,8 +631,9 @@ whenwhere-drone-light-shows/
 │   └── readability-lab.html    # word-readability diagnostic (drives the live page)
 ├── workbench/
 │   ├── index.html              # Formation Workbench (unlisted, noindex) — design tool for customer meetings
-│   ├── workbench.js            # workbench renderer + controls (loads ../config.js + ../geometry.js)
-│   ├── skyc.js                 # Skybrush .skyc export: 2D→3D mapping, show.json builder, ledctrl encoder, ZIP writer
+│   ├── workbench.ts            # workbench renderer + controls (loads ../config.js + ../geometry.js) — emits workbench.js
+│   ├── skyc.ts                 # Skybrush .skyc export: 2D→3D mapping, show.json builder, ledctrl encoder, ZIP writer — emits skyc.js
+│   ├── venue-map.ts            # venue picker (Leaflet map in a modal) — emits venue-map.js
 │   └── style.css               # workbench styles (Night & Gold, system-aware; the canvas stays a dark sky)
 ├── assets/                     # photos (social-preview hero + 6 occasion cards, optimized JPEG)
 │   ├── hero.jpg                # og:image only — the hero is the starfield canvas (1248×832, 161 KB)

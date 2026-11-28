@@ -1,0 +1,12 @@
+# The .js files the pages load are generated from the .ts sources
+# (npm run build) and committed so the Pages artifact always has
+# them — but they are generated, so they do not count towards the
+# Languages bar or code review stats. The .ts sources are the code.
+config.js linguist-generated=true
+rules.js linguist-generated=true
+geometry.js linguist-generated=true
+studio.js linguist-generated=true
+workbench/workbench.js linguist-generated=true
+workbench/skyc.js linguist-generated=true
+workbench/venue-map.js linguist-generated=true
+preview-3d.js linguist-generated=true

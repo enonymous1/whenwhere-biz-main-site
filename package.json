@@ -1,5 +1,1 @@
-{
-  "devDependencies": {
-    "typescript": "5.9"
-  }
-}
+{"devDependencies":{"typescript":"5.9"},"scripts":{"build":"tsc","typecheck":"tsc --noEmit"}}

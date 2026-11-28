@@ -1,19 +1,34 @@
 // WhenWhere drone light shows — shared types.
 //
-// The canonical home for the types the page's scripts use. config.js
-// and studio.js reference these via JSDoc import() types, so there is
-// one definition of each type and the JSDoc never drifts from it.
-// TypeScript only type-checks the page (tsc --noEmit); this file is
-// never loaded by the browser.
+// The canonical home for the types the page's scripts use. The page's
+// scripts are classic scripts (no import/export), so these are plain
+// global types, not a module the page loads — a classic script sees
+// them without importing anything, and declaring the same name twice
+// is a TS6200 conflict, so each type lives here and nowhere else.
+// TypeScript compiles the page scripts from their .ts sources and
+// emits the .js the HTML loads; this file is types only, so its
+// emitted types.js is empty and never loaded (see .gitignore).
 //
-// It exists as a .ts file so the repo's TypeScript usage is visible to
-// GitHub's language detection, which counts files by extension and
-// cannot see JSDoc types in .js files. The page's scripts are classic
-// scripts (no import/export), so these are plain exported types, not a
-// module the page loads.
+// The globals the classic scripts share (the config, the rules, the
+// geometry factory, the exporter) are declared on Window below, so
+// the checker knows the shape on both sides of the load: a var in a
+// classic script IS a window property at runtime.
 
-/** Launch settings for the drone light shows page (config.js). */
-export interface WhenWhereConfig {
+// The globals the classic scripts share: a var in a classic script
+// IS a window property at runtime, so the checker knows them here.
+interface Window {
+  /** Launch settings (config.ts), or undefined when config.ts did not load. */
+  WHENWHERE_CONFIG?: WhenWhereConfig;
+  /** The FAA baseline rules (rules.ts), or undefined when rules.ts did not load. */
+  WHENWHERE_RULES?: WhenWhereRules;
+  /** The rules in force (rules.ts), or undefined when rules.ts did not load. */
+  WHENWHERE_RULES_EFFECTIVE?: WhenWhereRulesEffective;
+  /** The namespace the page exposes (studio.js / workbench.js / preview-3d.ts). */
+  WHENWHERE?: WhenWhereNS;
+}
+
+/** Launch settings for the drone light shows page (config.ts). */
+interface WhenWhereConfig {
   /** Deployed Apps Script Web app URL ('' = demo mode: copy/download fallback). */
   INQUIRY_ENDPOINT: string;
   /** Drones per formation. */
@@ -34,8 +49,8 @@ export interface WhenWhereConfig {
   CONTENT_CSV_URL: string;
 }
 
-/** One venue's rule overrides (rules.js). Any field left out keeps the FAA baseline. */
-export interface WhenWhereVenue {
+/** One venue's rule overrides (rules.ts). Any field left out keeps the FAA baseline. */
+interface WhenWhereVenue {
   /** Human-readable venue name, shown where the rules are in force. */
   name?: string;
   /** Ceiling for this venue, in metres above ground level. */
@@ -50,8 +65,8 @@ export interface WhenWhereVenue {
   bufferMetersPerAltitudeMeters?: number;
 }
 
-/** Flight rules (rules.js): the FAA Part 107 baseline, plus an optional venue override. */
-export interface WhenWhereRules {
+/** Flight rules (rules.ts): the FAA Part 107 baseline, plus an optional venue override. */
+interface WhenWhereRules {
   /** Maximum altitude above ground level, in metres (FAA Part 107: 120m / 400ft). */
   maxAltitudeMeters: number;
   /** Takeoff grid spacing floor, in metres (must clear Skybrush Live's 0.4m outdoor check). */
@@ -66,8 +81,8 @@ export interface WhenWhereRules {
   venue?: WhenWhereVenue | null;
 }
 
-/** The rules in force: the FAA baseline with any venue override applied (rules.js). */
-export interface WhenWhereRulesEffective {
+/** The rules in force: the FAA baseline with any venue override applied (rules.ts). */
+interface WhenWhereRulesEffective {
   readonly maxAltitudeMeters: number;
   readonly minTakeoffSpacingMeters: number;
   readonly minDroneDistanceMeters: number;
@@ -78,14 +93,14 @@ export interface WhenWhereRulesEffective {
 }
 
 /** A single drone position on the canvas. `c` is set only by heartPair. */
-export interface Point {
+interface Point {
   x: number;
   y: number;
   c?: string;
 }
 
 /** The word renderer tuning (see TUNING in the studio). */
-export interface Tuning {
+interface Tuning {
   font: string;
   weight: number;
   size: number;
@@ -100,27 +115,27 @@ export interface Tuning {
 }
 
 /** One layout item in wordPoints: a glyph ({c, w}) or a space gap ({space: true, w}) — a space takes no drones. */
-export interface WordItem {
+interface WordItem {
   space?: boolean;
   c?: string;
   w: number;
 }
 
 /** A rasterised + skeletonised glyph. */
-export interface Glyph {
+interface Glyph {
   cp: Point[];
   tw: number;
   th: number;
 }
 
 /** One glyph's share of a word's drones, from wordPointsDetailed: the letter and its actual point count after thinning and separation. */
-export interface WordGlyphCount {
+interface WordGlyphCount {
   c: string;
   count: number;
 }
 
 /** A drone on the canvas: start (sx, sy), current (x, y), target (tx, ty), delay d, colour c, twinkle phase ph. */
-export interface Drone {
+interface Drone {
   sx: number;
   sy: number;
   x: number;
@@ -133,7 +148,7 @@ export interface Drone {
 }
 
 /** A background star (studio + hero starfields). */
-export interface Star {
+interface Star {
   x: number;
   y: number;
   r: number;
@@ -141,21 +156,21 @@ export interface Star {
 }
 
 /** What collectInquiry() returns: the visitor's first name, the plain-text inquiry, and the URLSearchParams posted to the Apps Script endpoint. */
-export interface Inquiry {
+interface Inquiry {
   first: string;
   lines: string;
   params: URLSearchParams;
 }
 
 /** One row of the content Sheet, keyed by content key. */
-export interface ContentItem {
+interface ContentItem {
   text: string;
   image: string;
   alt: string;
 }
 
 /** The pure geometry the page exposes for tests and the Readability Lab (window.WHENWHERE.geometry). */
-export interface WhenWhereGeometry {
+interface WhenWhereGeometry {
   resample: (pts: Point[], n: number) => Point[];
   resampleRuns: (pts: Point[], n: number) => Point[];
   heartPair: (n: number) => Point[];
@@ -171,7 +186,7 @@ export interface WhenWhereGeometry {
 }
 
 /** The namespace the page exposes (window.WHENWHERE). */
-export interface WhenWhereNS {
+interface WhenWhereNS {
   geometry: WhenWhereGeometry;
   tuning: Tuning;
   workbench?: WhenWhereWorkbench;
@@ -179,8 +194,8 @@ export interface WhenWhereNS {
   preview3d?: WhenWherePreview3d;
 }
 
-/** The 3D preview page's live state (preview-3d.js). */
-export interface WhenWherePreview3d {
+/** The 3D preview page's live state (preview-3d.ts). */
+interface WhenWherePreview3d {
   /** The show time in seconds. */
   readonly time: number;
   /** Whether the show is playing. */
@@ -207,12 +222,22 @@ export interface WhenWherePreview3d {
   readonly shape: string | null;
   /** The warning text (bottom below ground, or top above the FAA ceiling), or '' when the show clears both. */
   readonly warning: string;
+  /** Whether the opt-in light pulse is on (the lights breathe during the hold). */
+  readonly lightPulse: boolean;
+  /** Whether the opt-in 360° rotation is on (the formation yaws one full turn during the hold). */
+  readonly rotate360: boolean;
   setTime(v: number): void;
   setPlaying(p: boolean): void;
   /** Rebuild the show at a different drone count (40–240, snapped to 10). No-op for words. */
   setCount(n: number): void;
+  /** Switch to one of the five built-in shows, at its fleet count. */
+  setShape(newShape: string): void;
   /** Rebuild the show at a different centre altitude (20–100 m, snapped to 5). Works for words too. */
   setAltitude(m: number): void;
+  /** Turn the opt-in light pulse on or off (and set its period in seconds, 3-10). A live try-out only — the workbench holds the exported setting. */
+  setLightPulse(enabled: boolean, periodSeconds?: number): void;
+  /** Turn the opt-in 360° rotation on or off. A live try-out only — the workbench holds the exported setting. */
+  setRotation(enabled: boolean): void;
   /** A drone's Three.js position [-y, z, x] at time t (seconds). */
   sampleDrone(i: number, t: number): number[];
   /** Move the picture on screen by (dx, dy) pixels (right / down). */
@@ -225,8 +250,8 @@ export interface WhenWherePreview3d {
   setMeasurements(on: boolean): void;
 }
 
-/** The workbench page's current design state (workbench/workbench.js). */
-export interface WhenWhereWorkbench {
+/** The workbench page's current design state (workbench/workbench.ts). */
+interface WhenWhereWorkbench {
   readonly currentName: string;
   readonly wordSlides: string[];
   readonly droneCount: number;
@@ -235,8 +260,8 @@ export interface WhenWhereWorkbench {
   readonly points: Point[];
 }
 
-/** The numbers a .skyc export reports back (workbench/skyc.js). */
-export interface WhenWhereSkycStats {
+/** The numbers a .skyc export reports back (workbench/skyc.ts). */
+interface WhenWhereSkycStats {
   readonly scale: number;
   readonly width: number;
   readonly height: number;
@@ -258,7 +283,7 @@ export interface WhenWhereSkycStats {
 }
 
 /** One formation, as the .skyc exporter takes it. */
-export interface WhenWhereSkycDesign {
+interface WhenWhereSkycDesign {
   readonly name: string;
   readonly points: Point[];
   /**
@@ -270,8 +295,8 @@ export interface WhenWhereSkycDesign {
   readonly shape?: string;
 }
 
-/** The export settings (workbench/skyc.js). */
-export interface WhenWhereSkycOptions {
+/** The export settings (workbench/skyc.ts). */
+interface WhenWhereSkycOptions {
   readonly spacing: number;
   /** Ground grid spacing, independent of the formation spacing. */
   readonly takeoffSpacing?: number;
@@ -287,8 +312,14 @@ export interface WhenWhereSkycOptions {
   readonly separatePoints: (pts: Point[], minDist: number) => Point[];
 }
 
-/** A venue for the Google Earth export (workbench/skyc.js). */
-export interface WhenWhereKmzVenue {
+/** A mutable working copy of the export settings: the 3D preview edits the altitude, light pulse and rotation live, so it holds its own copy rather than the exporter's read-only input. */
+type MutableSkycOptions = { -readonly [K in keyof WhenWhereSkycOptions]: WhenWhereSkycOptions[K] };
+
+/** A mutable working copy of a design: the studio and workbench attach the shape key after building the {name, points} pair, and the preview does the same when rebuilding. */
+type MutableSkycDesign = { -readonly [K in keyof WhenWhereSkycDesign]: WhenWhereSkycDesign[K] };
+
+/** A venue for the Google Earth export (workbench/skyc.ts). */
+interface WhenWhereKmzVenue {
   /** Home latitude, decimal degrees (-90 to 90). */
   latitude: number;
   /** Home longitude, decimal degrees (-180 to 180). */
@@ -297,8 +328,43 @@ export interface WhenWhereKmzVenue {
   orientationDegrees?: number;
 }
 
-/** The .skyc export module (workbench/skyc.js). */
-export interface WhenWhereSkycModule {
+/** One drone in the built show.json (workbench/skyc.ts). */
+interface WhenWhereShowDrone {
+  settings: {
+    name: string;
+    trajectory: {
+      version: 1;
+      takeoffTime: number;
+      landingTime: number;
+      /** [time, [x, y, z], controlPoints] waypoints. */
+      points: [number, number[], number[]][];
+    };
+    lights: { version: 1; data: string };
+    /** The drone's ground grid slot, [x, y, 0]. */
+    home: number[];
+  };
+}
+
+/** The show.json buildShow builds (workbench/skyc.ts): the .skyc payload, the CSV source and the KMZ source. */
+interface WhenWhereShowJson {
+  version: 1;
+  environment: { type: 'outdoor' };
+  meta: {
+    title: string;
+    segments: { takeoff: number[]; show: number[]; landing: number[] };
+  };
+  settings: {
+    validation: {
+      minDistance: number;
+      maxAltitude: number;
+      minNavAltitude: number;
+    };
+  };
+  swarm: { drones: WhenWhereShowDrone[] };
+}
+
+/** The .skyc export module (workbench/skyc.ts). */
+interface WhenWhereSkycModule {
   /** The light-pulse brightness factor (0.4-1.0) at this many seconds into the hold, on the given period (3-10s, default 4). */
   pulseFactor(secondsIntoHold: number, periodSeconds?: number): number;
   srgbToLinearByte(v: number): number;
@@ -316,7 +382,7 @@ export interface WhenWhereSkycModule {
   buildShow(
     design: WhenWhereSkycDesign,
     options: WhenWhereSkycOptions
-  ): { show: object; stats: WhenWhereSkycStats };
+  ): { show: WhenWhereShowJson; stats: WhenWhereSkycStats };
   exportSkyc(
     design: WhenWhereSkycDesign,
     options: WhenWhereSkycOptions
@@ -339,9 +405,9 @@ export interface WhenWhereSkycModule {
  * tests and the Readability Lab read through window.WHENWHERE.geometry,
  * plus the formation functions the page's SHAPES registry needs
  * (ringsPts / glassPts / starPts are not in the 11), plus TUNING.
- * Returned by WhenWhereGeometry.create(W, H) in geometry.js.
+ * Returned by WhenWhereGeometry.create(W, H) in geometry.ts.
  */
-export interface WhenWhereGeometrySet extends WhenWhereGeometry {
+interface WhenWhereGeometrySet extends WhenWhereGeometry {
   ringsPts: (n: number) => Point[];
   glassPts: (n: number) => Point[];
   starPts: (n: number) => Point[];

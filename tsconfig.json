@@ -1,11 +1,12 @@
 {
-  // Type-check the page's own scripts (config.js + geometry.js +
-  // studio.js + workbench/workbench.js) with the JSDoc annotations in
-  // them — // @ts-check at the top of each file turns the checker on
-  // for that file. No emit: the .js files are the shipped code,
-  // TypeScript only verifies them. allowJs is what lets tsc include
-  // the .js files at all (a tsconfig.json does not imply it the way a
-  // jsconfig.json does).
+  // The page scripts are TypeScript (config.ts + geometry.ts +
+  // studio.ts + workbench/workbench.ts + workbench/skyc.ts +
+  // workbench/venue-map.ts + preview-3d.ts, with the shared types in
+  // types.ts). tsc emits the .js files the pages load, in place
+  // (outDir unset), and the emitted .js are COMMITTED — a gitignored
+  // .js would not reach the Pages artifact, so the deployed site
+  // would have no scripts. `npm run build` runs this;
+  // `npm run typecheck` checks without emitting.
   //
   // Deliberately NOT strict: strictNullChecks would flag every
   // getElementById(...).value in the DOM wiring, and the value here is
@@ -13,20 +14,20 @@
   // element exists. Unannotated parameters stay implicit any; annotated
   // functions are checked.
   //
-  // The files are classic scripts (no import/export), so they share one
-  // global scope — the same way the browser loads them — and a @typedef
-  // declared in one file is visible in the others. That is also why
-  // each typedef is declared in exactly one file (declaring the same
-  // name twice is a TS6200 conflict).
+  // The classic scripts (no import/export) share one global scope —
+  // the same way the browser loads them — and the types in types.ts
+  // are global for the same reason (an export in types.ts would make
+  // it a module and hide them). preview-3d.ts is the one module: it
+  // imports Three.js, so it needs "module": "ESNext" (the classic
+  // scripts emit as plain scripts either way, since they have no
+  // import/export).
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "noEmit": true,
     "target": "ES2020",
+    "module": "ESNext",
     "lib": ["ES2020", "DOM"],
     "strict": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["config.js", "rules.js", "geometry.js", "studio.js", "workbench/workbench.js", "workbench/skyc.js", "types.d.ts"],
+  "include": ["config.ts", "rules.ts", "geometry.ts", "studio.ts", "workbench/workbench.ts", "workbench/skyc.ts", "workbench/venue-map.ts", "preview-3d.ts", "types.ts"],
   "exclude": ["node_modules"]
 }

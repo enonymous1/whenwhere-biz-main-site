@@ -6,9 +6,10 @@ what is left of the generator: it makes sure every photo the page
 references meets the site's spec (hero at most 1248px wide, occasion
 cards at most 900px; JPEG quality 80, progressive), syncs each <img>
 tag's width and height attributes to the file on disk, and validates
-the page (config.js and studio.js through `node --check`, the fleet
-counts, and that no inline executable script remains — the Content
-Security Policy allows script-src 'self' only).
+the page (the generated config.js and studio.js through `node --check`
+— the sources are config.ts and studio.ts, compiled by `npm run build`,
+the fleet counts, and that no inline executable script remains — the
+Content Security Policy allows script-src 'self' only).
 
 Photos already at spec are left byte-for-byte alone, so a rebuild with
 nothing changed is a no-op. Drop a replacement photo into assets/ and
@@ -110,18 +111,19 @@ def optimize_images(html, write=True):
 def _validate_built_html(html):
     """Fail the build if the shipped page is broken.
 
-    The page is hand-edited and its JavaScript lives in config.js (the
-    launch settings), rules.js (the flight rules: FAA baseline + venue
-    override), geometry.js (the formation geometry, bound by the
-    createGeometry factory), workbench/skyc.js (the .skyc exporter,
-    reused here for the preview's compliance line), and studio.js
-    (the machinery), so a typo in any of them would ship silently
+    The page is hand-edited and its scripts live in config.ts (the
+    launch settings), rules.ts (the flight rules: FAA baseline + venue
+    override), geometry.ts (the formation geometry, bound by the
+    createGeometry factory), workbench/skyc.ts (the .skyc exporter,
+    reused here for the preview's compliance line), and studio.ts
+    (the machinery) — compiled to the .js files the page loads by
+    `npm run build`, so a typo in any of them would ship silently
     without this. Check the page loads config.js before rules.js
     before geometry.js before skyc.js before studio.js, carries no
     inline executable script (the Content Security Policy allows
-    script-src 'self' only), and run all five files through
-    `node --check` when node is available; also assert the fleet
-    counts made it into the page.
+    script-src 'self' only), and run all five generated .js files
+    through `node --check` when node is available; also assert the
+    fleet counts made it into the page.
     """
     # the button labels are filled from FLEET at load, so check the wiring
     # (data-fleet spans) in the page and the source (the FLEET map) in
@@ -179,11 +181,13 @@ def _validate_workbench():
 
     The workbench (workbench/index.html) is a second page in the same
     repo: it loads the shared config + geometry + skyc exporter from
-    the repo root and its own workbench.js. Same rules as the main
+    the repo root and its own workbench.js — all compiled from their
+    .ts sources by `npm run build`. Same rules as the main
     page — config before geometry before skyc.js before workbench.js,
     no inline executable script (there is no CSP on the workbench, but
     the rule keeps the scripts checkable), the page carries noindex
-    (it is unlisted), and workbench.js + skyc.js pass node --check.
+    (it is unlisted), and the generated workbench.js + skyc.js pass
+    node --check.
     """
     wb = BASE / "workbench" / "index.html"
     assert wb.is_file(), "workbench/index.html missing"
@@ -244,12 +248,13 @@ def _validate_preview():
     The preview (preview-3d.html) is a third page in the same repo: it
     loads the shared config + rules + geometry + skyc exporter from the
     repo root and its own preview-3d.js (an ES module, which imports
-    the vendored Three.js core). Same rules as the other pages —
+    the vendored Three.js core) — all compiled from their .ts sources
+    by `npm run build`. Same rules as the other pages —
     config before rules before geometry before skyc.js before
     preview-3d.js, no inline executable script (the Content Security
     Policy allows script-src 'self' only), the page carries noindex
     (it is a tool, not a landing page), the vendored Three.js exists,
-    and preview-3d.js passes node --check.
+    and the generated preview-3d.js passes node --check.
     """
     pv = BASE / "preview-3d.html"
     assert pv.is_file(), "preview-3d.html missing"

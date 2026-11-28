@@ -4,6 +4,31 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Full TypeScript conversion — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The page scripts are now TypeScript: `config.ts`,
+  `rules.ts`, `geometry.ts`, `studio.ts`, `workbench/workbench.ts`,
+  `workbench/skyc.ts`, `workbench/venue-map.ts` and `preview-3d.ts`,
+  with the shared types in `types.ts` (global, no exports — the
+  classic scripts see them without importing). `tsc` emits the `.js`
+  files the pages load, in place (`npm run build`; `npm run typecheck`
+  checks without emitting). The four inline JSDoc options types in
+  `skyc.ts` are gone — every call site now uses the one
+  `WhenWhereSkycOptions` — and `preview-3d.ts` and `venue-map.ts`,
+  which the old check never covered, are checked too. The emitted
+  `.js` are committed (a gitignored `.js` would not reach the Pages
+  artifact) and marked `linguist-generated` in `.gitattributes`, so
+  the Languages bar counts the `.ts` sources — TypeScript now shows
+  up there, where the old `types.d.ts` alone never could. `types.ts`
+  emits an empty `types.js` that is gitignored and never loaded.
+  Three.js stays untyped (a sibling `three.module.min.d.ts` next to
+  the vendored build). No behaviour change: the full suite is green
+  (tsc, build check, geometry 54 assertions, both smoke tests, HTTP
+  harnesses, skyc2 export validation, effects, dropdown). Edit a
+  `.ts` file and run `npm run build` — the `.js` are generated, never
+  edited by hand. CI builds them before the tests and fails a PR
+  whose committed `.js` differ from a fresh build.
+
 ## Hearts really interlock, plus a 360° rotation toggle — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The Interlocking hearts did not actually interlock: the

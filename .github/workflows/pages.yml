@@ -1,11 +1,12 @@
 # Deploy the WhenWhere drone light shows page to GitHub Pages.
 #
 # Every push to main runs tools/build.py (image optimization + checks),
-# runs the Formation Studio smoke test and the geometry unit tests, and
+# builds the page scripts from TypeScript (npm run build), runs the
+# Formation Studio smoke test and the geometry unit tests, and
 # deploys the site — so the live page is always current with the repo.
 # Pull requests run the build and both tests but do not deploy; they
-# also fail if the committed index.html differs from a fresh build, so
-# the repo stays honest.
+# also fail if the committed index.html or the committed generated
+# .js files differ from a fresh build, so the repo stays honest.
 #
 # One-time setup (repo owner): Settings -> Pages -> Build and deployment
 # -> Source: GitHub Actions. Then push to main and watch this run.
@@ -60,14 +61,25 @@ jobs:
         with:
           node-version: '22'
 
-      # TypeScript is a dev-only check (tsconfig.json + JSDoc in the .js
-      # files): it verifies the page scripts and emits nothing — the
-      # .js files are the shipped code.
+      # The page scripts are TypeScript (config.ts, rules.ts,
+      # geometry.ts, studio.ts, workbench/*.ts, preview-3d.ts): tsc
+      # emits the .js files the pages load, in place, and the emitted
+      # .js are committed so the Pages artifact always has them.
+      # build.py (above) already checked the committed .js; this step
+      # rebuilds them from the .ts sources before the tests run.
       - name: Install dependencies
         run: npm ci
 
-      - name: Type-check the page scripts
-        run: npx tsc --noEmit
+      - name: Build the page scripts
+        run: npm run build
+
+      # A PR that changes a .ts source without rebuilding the committed
+      # .js fails here, so the repo never lands stale generated code.
+      # (On push to main this check is skipped: the deploy below
+      # publishes the freshly built .js regardless.)
+      - name: Committed scripts must match a fresh build
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code -- config.js rules.js geometry.js studio.js workbench/workbench.js workbench/skyc.js workbench/venue-map.js preview-3d.js
 
       - name: Set up Chrome
         id: chrome

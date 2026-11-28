@@ -31,14 +31,16 @@ if (!RULES) {
     // The formation geometry, bound to this canvas (900x732, the same
     // dimensions as the drone page, so a design here is the design there).
     var GEO = WhenWhereGeometry.create(W, H, PALETTES);
-    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
+    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, treePts = GEO.treePts, snowflakePts = GEO.snowflakePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
     var TUNING = GEO.tuning;
     var SHAPES = {
         heart: { name: 'Interlocking hearts', points: heartPair },
         rings: { name: 'Wedding rings', points: ringsPts },
         glass: { name: 'Wine glass', points: glassPts },
         star: { name: 'Starburst', points: starPts },
-        finale: { name: 'Grand finale', points: finalePts }
+        finale: { name: 'Grand finale', points: finalePts },
+        tree: { name: 'Christmas tree', points: treePts },
+        snowflake: { name: 'Snowflake', points: snowflakePts }
     };
     // The palette override (null = the formation's own colours). When a
     // palette is chosen it colours every dot, including the hearts —
@@ -263,13 +265,19 @@ if (!RULES) {
         if (btn.classList.contains('active') && !drawWord(' '))
             setFormation([], 'Your words in the sky');
     });
-    document.getElementById('exampleWordBtn').addEventListener('click', function () {
-        wordInput.value = 'happy + new year';
-        var btn = document.getElementById('wordBtn');
-        if (!btn.classList.contains('active'))
-            btn.click();
-        else
-            drawWord(' ');
+    // The example pills fill the word box with a ready-made message
+    // (each pill's data-word is the text it types). The first is the
+    // multi-moment demo; the rest are the messages customers ask for
+    // most — all three split into two moments.
+    document.querySelectorAll('.example-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+            wordInput.value = pill.getAttribute('data-word') || '';
+            var btn = document.getElementById('wordBtn');
+            if (!btn.classList.contains('active'))
+                btn.click();
+            else
+                drawWord(' ');
+        });
     });
     document.getElementById('wordResetBtn').addEventListener('click', function () {
         wordInput.value = 'LOVE';
@@ -780,7 +788,7 @@ if (!RULES) {
     // Exposed for tests: the pure geometry, without the DOM, plus the
     // workbench's current design state.
     window.WHENWHERE = window.WHENWHERE || {};
-    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
+    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, treePts: GEO.treePts, snowflakePts: GEO.snowflakePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
     window.WHENWHERE.tuning = GEO.tuning;
     window.WHENWHERE.workbench = {
         get currentName() { return currentName; },

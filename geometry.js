@@ -299,6 +299,102 @@ var WhenWhereGeometry = (function () {
             return pts;
         }
         /**
+         * The Christmas-tree formation: three stacked tiers, a trunk, and
+         * a gold star on top. The body is one closed zigzag outline (the
+         * trunk is a notch cut into the bottom edge), resampled to n-10;
+         * the star is a fixed 10-drone outline, like the rings' gem.
+         * Colours are baked per point (p.c): green tiers with a gold,
+         * red or white ornament every ninth dot, gold star — the same
+         * rule as the hearts, so a palette override still wins.
+         */
+        function treePts(n) {
+            var GREENS = ['#2fae5f', '#37c978', '#1f8f4d'];
+            var ORNAMENTS = ['#ffd166', '#ff5a5a', '#ffffff'];
+            // Star topper: a 5-point star centred over the apex.
+            var sx = W / 2, sy = 95, star = [];
+            for (var k = 0; k < 5; k++) {
+                var a = k * Math.PI * 2 / 5 - Math.PI / 2;
+                star.push({ x: sx + Math.cos(a) * 30, y: sy + Math.sin(a) * 30 });
+                var a2 = a + Math.PI / 5;
+                star.push({ x: sx + Math.cos(a2) * 12, y: sy + Math.sin(a2) * 12 });
+            }
+            star.push(star[0]);
+            var starPts = resample(star, 10);
+            starPts.forEach(function (p) { p.c = '#ffd166'; });
+            // Body: clockwise from the apex, down the right side (each tier
+            // steps in on its underside, further in than the next tier
+            // steps out, so the tiers read as shelves, not one triangle),
+            // the trunk notch in the bottom edge, then up the mirrored
+            // left side. The first version stepped in only ~40px while
+            // each tier grew ~45px, so the silhouette came out a plain
+            // triangle with a cup for a trunk.
+            var body = [
+                { x: 450, y: 130 }, { x: 540, y: 260 }, { x: 480, y: 260 },
+                { x: 590, y: 390 }, { x: 520, y: 390 }, { x: 635, y: 520 },
+                { x: 490, y: 520 }, { x: 490, y: 610 }, { x: 410, y: 610 },
+                { x: 410, y: 520 }, { x: 265, y: 520 }, { x: 380, y: 390 },
+                { x: 310, y: 390 }, { x: 420, y: 260 }, { x: 360, y: 260 },
+                { x: 450, y: 130 }
+            ];
+            var bodyPts = resample(body, Math.max(1, n - 10));
+            bodyPts.forEach(function (p, i) {
+                p.c = (i % 9 === 4) ? ORNAMENTS[Math.floor(i / 9) % ORNAMENTS.length] : GREENS[i % GREENS.length];
+            });
+            return starPts.concat(bodyPts);
+        }
+        /**
+         * The snowflake formation: six arms, each a stem with three pairs
+         * of side branches (60 degrees off the stem, pointing outward).
+         * Built as explicit segments with counts shared by length (the
+         * finale's pattern) and points placed at segment midpoints, so no
+         * drone ever lands on a shared endpoint — the first version
+         * sampled the segments densely and let resampleRuns thin them,
+         * which collapsed every short branch to its base point on the
+         * stem (closest pair 0m, picture 472m wide at 100 drones).
+         */
+        function snowflakePts(n) {
+            var cx = W / 2, cy = H / 2, ARM = 200, BRANCH = 48;
+            var segs = [];
+            for (var k = 0; k < 6; k++) {
+                var a = k * Math.PI / 3 - Math.PI / 2;
+                var dx = Math.cos(a), dy = Math.sin(a);
+                segs.push({ x1: cx, y1: cy, x2: cx + dx * ARM, y2: cy + dy * ARM, len: ARM });
+                [0.4, 0.6, 0.8].forEach(function (t) {
+                    var bx = cx + dx * ARM * t, by = cy + dy * ARM * t;
+                    [1, -1].forEach(function (s) {
+                        var ba = a + s * Math.PI / 3;
+                        segs.push({ x1: bx, y1: by, x2: bx + Math.cos(ba) * BRANCH, y2: by + Math.sin(ba) * BRANCH, len: BRANCH });
+                    });
+                });
+            }
+            var total = segs.reduce(function (s, g) { return s + g.len; }, 0);
+            var counts = segs.map(function (g) { return Math.max(2, Math.round(n * g.len / total)); });
+            var sum = counts.reduce(function (s, c) { return s + c; }, 0);
+            var order = segs.map(function (g, i) { return i; }).sort(function (a, b) { return segs[b].len - segs[a].len; });
+            var i = 0, guard = 0;
+            while (sum < n && guard++ < 200) {
+                counts[order[i % order.length]]++;
+                sum++;
+                i++;
+            }
+            while (sum > n && guard++ < 200) {
+                var idx = order[i % order.length];
+                if (counts[idx] > 2) {
+                    counts[idx]--;
+                    sum--;
+                }
+                i++;
+            }
+            var pts = [];
+            segs.forEach(function (g, gi) {
+                for (var j = 0; j < counts[gi]; j++) {
+                    var t = (j + 0.5) / counts[gi];
+                    pts.push({ x: g.x1 + (g.x2 - g.x1) * t, y: g.y1 + (g.y2 - g.y1) * t });
+                }
+            });
+            return pts;
+        }
+        /**
          * Thins a point cloud to exactly target points, spread evenly:
          * one point per grid cell, then farthest-point top-up.
          */
@@ -704,7 +800,8 @@ var WhenWhereGeometry = (function () {
         }
         return {
             heartPair: heartPair, ringsPts: ringsPts, glassPts: glassPts,
-            starPts: starPts, finalePts: finalePts, wordPoints: wordPoints,
+            starPts: starPts, finalePts: finalePts, treePts: treePts,
+            snowflakePts: snowflakePts, wordPoints: wordPoints,
             wordPointsDetailed: wordPointsDetailed,
             resample: resample, resampleRuns: resampleRuns,
             thinUniform: thinUniform, skeletonize: skeletonize,

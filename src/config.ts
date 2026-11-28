@@ -20,7 +20,7 @@ var WHENWHERE_CONFIG: WhenWhereConfig = {
 
   // Drones per formation. The buttons and the count labels read
   // these, so they can never drift from the real counts.
-  FLEET: { heart: 80, rings: 100, glass: 60, star: 120, finale: 180 },
+  FLEET: { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, snowflake: 130 },
 
   // Colours per formation (COLORS is the fallback when a shape has
   // no palette of its own).
@@ -31,7 +31,9 @@ var WHENWHERE_CONFIG: WhenWhereConfig = {
     glass: ['#8fd8ff', '#bfe9ff', '#ffffff', '#7dffcb'],
     star: ['#ffd166', '#ffea9e', '#ffb36b', '#ffffff'],
     word: ['#ffd166', '#ffffff', '#e3b356'],
-    finale: ['#ff5a5a', '#ffffff', '#8fd8ff', '#ffd166']
+    finale: ['#ff5a5a', '#ffffff', '#8fd8ff', '#ffd166'],
+    tree: ['#2fae5f', '#37c978', '#ffd166', '#ff5a5a', '#ffffff'],
+    snowflake: ['#bfe9ff', '#8fd8ff', '#ffffff', '#d8f0ff']
   },
 
   // Re-send cooldown: one inquiry per browser per 5 minutes (the

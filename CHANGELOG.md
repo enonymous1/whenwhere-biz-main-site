@@ -4,6 +4,34 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Winter formations in the workbench — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The workbench (not the main page) gains two seasonal
+  formations to preview and test with: a **Christmas tree** (70 drones
+  — three tiers that step in on their undersides so they read as
+  shelves, a trunk notched into the bottom edge, a 10-drone gold star
+  on top, gold/red/white ornaments every ninth dot; 43m wide × 64.4m
+  tall, 11.2–75.6m above ground) and a **Snowflake** (130 drones — six
+  arms, each a stem with three pairs of side branches at 60 degrees;
+  53.4m wide × 59.8m tall, 10.1–69.9m above ground). Both fly in the
+  3D preview too (new picker entries, same fleet counts on the count
+  slider) and export as normal single formations (90s, 4 trajectory
+  points, takeoff grid 3m). The word box gains three more example
+  pills — merry christmas, just married, happy birthday — alongside
+  happy + new year; all four split into two moments. Two bugs found
+  on the way: the snowflake's first build sampled its segments
+  densely and let `resampleRuns` thin them, which collapsed every
+  short branch to its base point on the stem (closest pair 0m, a 472m
+  picture at 100 drones) — it now shares counts by segment length
+  and places points at segment midpoints, like the finale's rays;
+  and the preview's Show picker coloured a newly picked shape with
+  the *loaded* formation's palette (a tree's greens on a snowflake),
+  because the saved palette was fixed at load — picking a show now
+  resets it to that shape's own palette, and the count slider no
+  longer overwrites dots that carry their own colour (the hearts'
+  two tones, the tree's star and ornaments). Geometry tests are 81
+  assertions (was 68): tree + snowflake checks.
+
 ## Word shows fly their moments in the 3D preview — 2026-11-28 (no version bump)
 
 - 2026-11-28 — A word message split with `+` used to reach the 3D

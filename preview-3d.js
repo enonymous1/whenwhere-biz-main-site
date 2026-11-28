@@ -51,7 +51,7 @@ var ALT_MIN = 20;
 var ALT_MAX = 100;
 var ALT_STEP = 5;
 // The shapes the count slider can rebuild, by their saved key.
-var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale'];
+var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'snowflake'];
 function loadDesign(GEO) {
     var saved = null;
     try {
@@ -131,10 +131,12 @@ function main() {
     var SHAPE_FNS = {
         heart: GEO.heartPair, rings: GEO.ringsPts, glass: GEO.glassPts,
         star: GEO.starPts, finale: GEO.finalePts,
+        tree: GEO.treePts, snowflake: GEO.snowflakePts,
     };
     var SHAPE_NAMES = {
         heart: 'Interlocking hearts', rings: 'Wedding rings', glass: 'Wine glass',
         star: 'Starburst', finale: 'Grand finale',
+        tree: 'Christmas tree', snowflake: 'Snowflake',
     };
     var shape = loaded.shape;
     // The display name of the show on screen — the loaded design's name
@@ -351,10 +353,12 @@ function main() {
     // The workbench colours each dot when the formation is set (the
     // palette in force, override included), so the saved points carry
     // the colours. Fresh points from a shape function carry none
-    // (except heartPair, which colours its own), so the slider
-    // re-applies the loaded design's colours in first-appearance
+    // (except heartPair and treePts, which colour their own), so the
+    // slider re-applies the loaded design's colours in first-appearance
     // order — the palette, as saved. Fixed at load, so it cannot drift
-    // as the count is dragged back and forth.
+    // as the count is dragged back and forth — but it belongs to the
+    // loaded formation, so picking another show resets it (below) and
+    // the new shape gets its own palette.
     var countPalette = null;
     if (shape && shape !== 'heart') {
         countPalette = [];
@@ -371,8 +375,15 @@ function main() {
         // included. When the loaded design is the hearts demo, there is
         // no saved palette (hearts colour themselves), so fresh points
         // would stay white; fall back to the shape's own palette instead.
+        // Points that already carry their own colour (the hearts' two
+        // tones, the tree's gold star and ornaments) keep it — the
+        // palette only fills in dots the shape function left uncoloured.
+        // Without the guard, dragging the count slider recoloured the
+        // right heart pink, and picking another show after a tree
+        // coloured the snowflake green and red.
         var palette = countPalette || (shape && WHENWHERE_CONFIG.PALETTES[shape]) || ['#ffffff'];
-        pts.forEach(function (p, i) { p.c = palette[i % palette.length]; });
+        pts.forEach(function (p, i) { if (!p.c)
+            p.c = palette[i % palette.length]; });
     }
     var shapeSelect = document.getElementById('shapeSelect');
     var countRow = document.getElementById('countRow');
@@ -930,7 +941,7 @@ function main() {
         countRange.value = String(stats.drones);
         countValue.textContent = String(stats.drones);
     }
-    // ---- Show picker: switch to any of the five built-in shows, or back to the words. ----
+    // ---- Show picker: switch to any of the seven built-in shows, or back to the words. ----
     // Each show opens at its designed fleet count; the altitude and the
     // timeline keep their place. Words have no shape key, so the picker
     // starts on "Your words" for them — picking a show replaces the
@@ -957,6 +968,10 @@ function main() {
         shapeSelect.value = newShape;
         setTitle('3D Preview — ' + showName);
         countRow.hidden = false;
+        // The saved palette belonged to the loaded formation, not to
+        // this one — without the reset the new shape would fly in the
+        // old shape's colours (a tree's greens on a snowflake).
+        countPalette = null;
         setCount(WHENWHERE_CONFIG.FLEET[newShape]);
     }
     shapeSelect.value = shape || (wordDesign ? 'word' : '');

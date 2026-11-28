@@ -27,7 +27,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PAGE = resolve(process.argv[2] || 'workbench/index.html');
-const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180 };
+const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, snowflake: 130 };
 
 // CHROME_PATH wins, then PATH (browser-actions/setup-chrome in CI puts
 // a binary named `chrome` on PATH), then the usual install locations.
@@ -219,6 +219,17 @@ async function main() {
       return document.getElementById('customWord').value + ' | ' + document.getElementById('droneCount').textContent;
     })()`);
     check('example pill fills happy + new year, 100 drones', typeof pill === 'string' && pill.startsWith('happy + new year | 100 drones'));
+    // The three new pills: each types its message and shows the first
+    // moment at 100 drones (MERRY, JUST and HAPPY are all 4-5 glyphs,
+    // so the budget is the 100 cap). All three split into two moments
+    // (whole words pack to 8 glyphs).
+    for (const [btn, word, count] of [['exampleWordBtnXmas', 'merry christmas', 100], ['exampleWordBtnMarried', 'just married', 100], ['exampleWordBtnBirthday', 'happy birthday', 100]]) {
+      const gotPill = await evaluate(`(function () {
+        document.getElementById('${btn}').click();
+        return document.getElementById('customWord').value + ' | ' + document.getElementById('droneCount').textContent;
+      })()`);
+      check(`example pill ${word} fills the box, first moment ${count} drones`, typeof gotPill === 'string' && gotPill.startsWith(word + ' | ' + count + ' drones'), gotPill);
+    }
     // The font picker lists the 12 sampled faces; the default is Marcellus.
     const fonts = await evaluate(`(function () {
       var sel = document.getElementById('fontSelect');
@@ -629,7 +640,7 @@ async function main() {
     console.error(`\n${failures.length} failure(s):\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('\nWorkbench smoke tests passed: 5 formations + word-only controls hide/show + words + multi-slide + example pill + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
+  console.log('\nWorkbench smoke tests passed: 7 formations + word-only controls hide/show + words + multi-slide + example pills + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
 }
 
 main();

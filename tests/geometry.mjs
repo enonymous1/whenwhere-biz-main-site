@@ -382,6 +382,53 @@ const ASSERTIONS = `(() => {
     counts240.every((c) => c.n === 10),
     counts240.map((c) => c.n).join(','));
 
+  // treePts: the Christmas tree — a gold star on top, three tiers
+  // that step out as they go down, a trunk notched into the bottom
+  // edge. The star is the first 10 points, all gold; every body
+  // point carries its own colour (greens, with a gold/red/white
+  // ornament every ninth dot).
+  const tree70 = g.treePts(70);
+  check('treePts(70) returns 70 points', tree70.length === 70, tree70.length);
+  check('treePts points stay inside the canvas', inCanvas(tree70), 'all inside');
+  check('treePts: the first 10 points are the gold star on top',
+    tree70.slice(0, 10).every((p) => p.c === '#ffd166') && tree70.slice(0, 10).every((p) => p.y < 130),
+    tree70.slice(0, 10).map((p) => Math.round(p.y)).join(','));
+  check('treePts: every body point has its own colour',
+    tree70.slice(10).every((p) => typeof p.c === 'string' && p.c.length > 0),
+    tree70.slice(10).filter((p) => !p.c).length + ' uncoloured');
+  check('treePts: the trunk hangs below the bottom tier',
+    tree70.some((p) => p.y > 520 && p.x >= 420 && p.x <= 480),
+    'trunk points: ' + tree70.filter((p) => p.y > 520 && p.x >= 420 && p.x <= 480).length);
+  const treeTopW = Math.max.apply(null, tree70.filter((p) => p.y >= 130 && p.y <= 260).map((p) => Math.abs(p.x - 450)));
+  const treeBotW = Math.max.apply(null, tree70.filter((p) => p.y >= 500 && p.y <= 520).map((p) => Math.abs(p.x - 450)));
+  check('treePts: the bottom tier is wider than the top tier',
+    treeBotW > treeTopW, 'top half-width ' + Math.round(treeTopW) + 'px, bottom ' + Math.round(treeBotW) + 'px');
+  const treeMin = (function () { let m = Infinity; for (let i = 0; i < tree70.length; i++) for (let j = i + 1; j < tree70.length; j++) m = Math.min(m, dist(tree70[i], tree70[j])); return m; })();
+  check('treePts: no two drones share a spot (min pair 8px+)',
+    treeMin >= 8, Math.round(treeMin * 10) / 10 + 'px');
+
+  // snowflakePts: six arms, each a stem with three pairs of
+  // branches. Points sit at segment midpoints, never on a shared
+  // endpoint — the first version let resampleRuns thin dense
+  // samples, which collapsed every short branch to its base point
+  // on the stem (closest pair 0m, a 472m picture at 100 drones).
+  const flake130 = g.snowflakePts(130);
+  check('snowflakePts(130) returns 130 points', flake130.length === 130, flake130.length);
+  check('snowflakePts points stay inside the canvas', inCanvas(flake130), 'all inside');
+  const sectors = [0, 0, 0, 0, 0, 0];
+  flake130.forEach((p) => { let a = Math.atan2(p.y - 366, p.x - 450) + Math.PI / 2; if (a < 0) a += 2 * Math.PI; sectors[Math.floor(a / (Math.PI / 3)) % 6]++; });
+  check('snowflakePts: all six arms carry drones',
+    sectors.every((s) => s > 0), sectors.join(','));
+  const flakeMaxR = Math.max.apply(null, flake130.map((p) => Math.hypot(p.x - 450, p.y - 366)));
+  check('snowflakePts: the arms reach ~190px (arm 200, midpoints)',
+    flakeMaxR >= 180 && flakeMaxR <= 205, Math.round(flakeMaxR) + 'px');
+  const flakeMinR = Math.min.apply(null, flake130.map((p) => Math.hypot(p.x - 450, p.y - 366)));
+  check('snowflakePts: no drone sits on the centre point',
+    flakeMinR > 5, Math.round(flakeMinR * 10) / 10 + 'px');
+  const flakeMin = (function () { let m = Infinity; for (let i = 0; i < flake130.length; i++) for (let j = i + 1; j < flake130.length; j++) m = Math.min(m, dist(flake130[i], flake130[j])); return m; })();
+  check('snowflakePts: no two drones share a spot (min pair 8px+)',
+    flakeMin >= 8, Math.round(flakeMin * 10) / 10 + 'px');
+
   return results;
 })()`;
 

@@ -29,12 +29,13 @@ var WhenWhereGeometry = (function () {
        contour by arc length; words are drawn one character at a time
        as single-line skeletons - each glyph is rastered, thinned to
        its stroke centerline, and the drones sit on that line one
-       wide, so identical glyphs get identical dots. Hearts interlock
-       on a diagonal with
-       a deep overlap: every crossing along one heart's outline is
-       found and the under-heart alternates at each crossing, and the
-       gaps are real - resampleRuns() never interpolates dots across
-       a break. */
+       wide, so identical glyphs get identical dots. The hearts
+       interlock in depth: every crossing along one heart's outline
+       is found and the under-heart alternates at each crossing — not
+       by cutting gaps out of the outline (that broke the hearts)
+       but by pushing the under-heart's drones back at the crossing,
+       so both outlines stay complete and the weave reads in the
+       sky. */
     /**
      * One cubic Bezier segment, sampled at n points.
      */
@@ -108,10 +109,11 @@ var WhenWhereGeometry = (function () {
     function heartPair(n: number): Point[] {
       var s = 100;
       // Side by side at the same height, upright: that gives TWO
-      // crossings (top and bottom of the overlap), and the alternating
-      // gaps weave them — left under at the top, right under at the
-      // bottom — so they read as linked, like two chain links. The
-      // old diagonal (left up, right down, tilted in) gave only ONE
+      // crossings (top and bottom of the overlap), and the weave
+      // alternates in depth — left behind at the top, in front at
+      // the bottom, right the opposite — so they read as linked,
+      // like two chain links, with both outlines complete. The old
+      // diagonal (left up, right down, tilted in) gave only ONE
       // crossing, so there was nothing to alternate and the hearts
       // just touched instead of interlocking.
       var cA = { x: W*.42, y: H*.5 }, cB = { x: W*.58, y: H*.5 };
@@ -132,12 +134,54 @@ var WhenWhereGeometry = (function () {
           crossings.splice(m+1, 1); m--;
         }
       }
-      function gap(dense: Point[], centers: Point[], r: number): Point[] { return dense.filter(function (p) { return centers.every(function (c) { var d = (p.x-c.x)*(p.x-c.x) + (p.y-c.y)*(p.y-c.y); return d > r*r; }); }); }
+      // The weave is in depth now, not gaps: each heart's outline
+      // stays complete — no drone is ever cut out — and at each
+      // crossing one heart passes in front of the other. The depth is
+      // a smooth cosine along the outline, +/-DEPTH_PX at the
+      // crossings and 0 midway along each arc, so from the front each
+      // heart still reads as a flat heart and only the crossings step
+      // forward/back: left behind at the top crossing, in front at the
+      // bottom, right the opposite. d is in canvas px, positive
+      // toward the audience; skyc maps it to skyX = -d * scale
+      // (about 2m each way at the 3m spacing). With anything other
+      // than exactly two crossings there is nothing to alternate
+      // around, so the hearts stay flat (d = 0) and just overlap.
+      var DEPTH_PX = s * 0.1;
+      function depthProfile(dense: Point[], flip: boolean): number[] {
+        var depths = dense.map(function () { return 0; });
+        if (crossings.length !== 2) return depths;
+        var top = crossings[0].y <= crossings[1].y ? crossings[0] : crossings[1];
+        var bot = crossings[0].y <= crossings[1].y ? crossings[1] : crossings[0];
+        var cum = [0];
+        for (var i = 1; i < dense.length; i++) cum.push(cum[i-1] + Math.hypot(dense[i].x-dense[i-1].x, dense[i].y-dense[i-1].y));
+        var total = cum[cum.length-1] || 1;
+        function nearestIdx(p: Point): number { var bi = 0, bd = Infinity; for (var j = 0; j < dense.length; j++) { var dd = (dense[j].x-p.x)*(dense[j].x-p.x) + (dense[j].y-p.y)*(dense[j].y-p.y); if (dd < bd) { bd = dd; bi = j; } } return bi; }
+        var sTop = cum[nearestIdx(top)] / total;
+        var sBot = cum[nearestIdx(bot)] / total;
+        var fwdLen = (sBot - sTop + 1) % 1 || 1;
+        var backLen = 1 - fwdLen;
+        for (var k = 0; k < dense.length; k++) {
+          var fwd = (cum[k] / total - sTop + 1) % 1;
+          var d: number;
+          if (fwd <= fwdLen) d = -DEPTH_PX * Math.cos(Math.PI * fwd / fwdLen);
+          else d = DEPTH_PX * Math.cos(Math.PI * (fwd - fwdLen) / backLen);
+          depths[k] = flip ? -d : d;
+        }
+        return depths;
+      }
+      // Resample the full outline (no breaks), carrying each point's
+      // depth from its nearest dense-contour point.
+      function withDepth(dense: Point[], prof: number[], count: number): Point[] {
+        var pts = resample(dense, count);
+        pts.forEach(function (p) {
+          var bi = 0, bd = Infinity;
+          for (var j = 0; j < dense.length; j++) { var dd = (dense[j].x-p.x)*(dense[j].x-p.x) + (dense[j].y-p.y)*(dense[j].y-p.y); if (dd < bd) { bd = dd; bi = j; } }
+          p.d = prof[bi];
+        });
+        return pts;
+      }
       var h = Math.floor(n/2);
-      // alternate the under-heart at each crossing, in order along dA
-      var gapsA: Point[] = [], gapsB: Point[] = [];
-      crossings.forEach(function (c, k) { if (k % 2 === 0) gapsA.push(c); else gapsB.push(c); });
-      var left = resampleRuns(gap(dA, gapsA, 30), h), right = resampleRuns(gap(dB, gapsB, 30), n-h);
+      var left = withDepth(dA, depthProfile(dA, false), h), right = withDepth(dB, depthProfile(dB, true), n-h);
       left.forEach(function (p, i) { p.c = palettes.heart[i % palettes.heart.length]; });
       right.forEach(function (p, i) { p.c = palettes.rings[i % palettes.rings.length]; });
       return left.concat(right);

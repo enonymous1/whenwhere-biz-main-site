@@ -369,9 +369,9 @@ async function main() {
     check('exported show: no two drones share a formation position', showObj.uniqueFormation === 80);
     check('exported show: takeoff grid min 2D distance is 1m (the split takeoff spacing, >= 0.4m Live outdoor threshold)', Math.abs(showObj.minTakeoff2D - 1) < 0.001);
     check('exported show: tight 1m takeoff grid, 8x8m footprint, formation spacing still 3m', showObj.gridSpacing === 1 && showObj.gridWidth === 8 && showObj.gridDepth === 8 && showObj.medianSpacing === 3);
-    check('exported show: validation declares 120m ceiling, minNavAltitude = lowest drone (17.5m), minDistance = half spacing (1.5m)',
-      showObj.validationMaxAltitude === 120 && showObj.validationMinNavAltitude === 17.5 && showObj.validationMinDistance === 1.5);
-    check('exported show: height range 17.5-56.8m above ground (matches Live max AHL)', Math.abs(showObj.minHeight - 17.5) < 0.1 && Math.abs(showObj.maxHeight - 56.8) < 0.1);
+    check('exported show: validation declares 120m ceiling, minNavAltitude = lowest drone (20.7m), minDistance = half spacing (1.5m)',
+      showObj.validationMaxAltitude === 120 && showObj.validationMinNavAltitude === 20.7 && showObj.validationMinDistance === 1.5);
+    check('exported show: height range 20.7-54.3m above ground (matches Live max AHL)', Math.abs(showObj.minHeight - 20.7) < 0.1 && Math.abs(showObj.maxHeight - 54.3) < 0.1);
     check('exported show: home is the ground takeoff slot, first point is the last', showObj.homeIsFirst === true && showObj.firstIsLast === true && showObj.firstOnGround === true);
     check('exported show: min spacing >= 1.5m, median 3m', showObj.minSpacing >= 1.5 && showObj.medianSpacing === 3);
     // CSV export: one file per drone, 1s samples, lights off until in
@@ -565,7 +565,7 @@ async function main() {
     check('stats line warns when the highest drone exceeds the 120m ceiling (5m spacing, 100m altitude)', typeof overCeiling === 'string'
       && overCeiling.includes('above the 120m ceiling'));
     // Tightening the formation spacing below the rules floor warns:
-    // at 1m spacing the closest pair is ~0.675m, under the 1.5m minimum.
+    // at 1m spacing the closest pair is ~0.5m, under the 1.5m minimum.
     const tight = await evaluate(`(function () {
       var s = document.getElementById('spacingRange');
       s.value = '1';
@@ -578,8 +578,13 @@ async function main() {
       && tight.includes('below the 1.5m minimum'));
     // Dropping the altitude so the lowest drone goes below ground
     // blocks the exports: all three buttons disable and the stats
-    // line says why. Raising it back re-enables them.
+    // line says why. Raising it back re-enables them. The finale is
+    // the probe shape: the hearts bottom out at 0.7m above ground at
+    // the 20m altitude floor now, so they can no longer go below
+    // ground from the slider — the finale's swept low is 3.3m at
+    // 40m, so at 20m it is 16.7m under.
     const groundBlock = await evaluate(`(function () {
+      document.querySelector('[data-shape="finale"]').click();
       var a = document.getElementById('altitudeRange');
       a.value = '20';
       a.dispatchEvent(new Event('input'));
@@ -593,6 +598,7 @@ async function main() {
       a.dispatchEvent(new Event('input'));
       blocked.skycAfter = document.getElementById('exportSkycBtn').disabled;
       blocked.csvAfter = document.getElementById('exportCsvBtn').disabled;
+      document.querySelector('[data-shape="heart"]').click();
       return JSON.stringify(blocked);
     })()`);
     const groundBlockObj = JSON.parse(groundBlock);

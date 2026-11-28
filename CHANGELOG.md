@@ -4,6 +4,40 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Hearts weave in depth — complete outlines, no gaps — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The Interlocking hearts cut a chunk out of each heart:
+  the weave was made by deleting the drones where the outlines cross,
+  so neither heart read as a heart any more. The weave is now in depth
+  instead: both outlines stay complete (no drone is ever cut out) and
+  each heart carries a depth offset (`d`, canvas px, positive toward
+  the audience) — a smooth cosine along the outline, ±10px at the
+  crossings and 0 midway along each arc — so the left heart passes
+  behind at the top crossing and in front at the bottom, the right
+  heart the opposite, like two chain links. skyc maps the offset to
+  skyX = -d * scale (about 2.3m each way at the 3m spacing, 4.5m of
+  front-to-back separation at the crossings; the nearest two drones in
+  the hold are 2.76m apart in 3D). The 2D canvases ignore depth, so
+  the flat workbench view just shows two complete overlapping hearts;
+  the weave reads in the 3D preview when you orbit and in the real
+  sky, where the nearer drones physically pass in front. The preview's
+  glow dots do not occlude each other, so from dead-front the preview
+  does not show the over/under — that would need per-frame depth
+  sorting of the points, not done here.
+- 2026-11-28 — Side effect of the complete outlines, measured: the
+  picture is smaller at the same 80 drones and 3m spacing, because the
+  full outline is longer and the scale follows the median spacing —
+  72.1 × 33.7m (was 84.0 × 39.3m), heights 20.7–54.3m (was
+  17.5–56.8m), safety buffer 54m radius (was 61m), canvas 204.66 ×
+  166.456m (was 238.514 × 193.991m). The flat closest-pair readout is
+  now 1.5m, exactly the minimum (was 2.119m) — it is measured flat,
+  ignoring depth; in the air the nearest pair is 2.76m. The
+  ground-block smoke test now probes with the Grand finale: the hearts
+  bottom out at 0.7m above ground at the 20m altitude floor, so they
+  can no longer go below ground from the slider. Geometry tests are 58
+  assertions (was 54): both hearts complete, depths alternating at the
+  crossings, at 80 and 200 drones.
+
 ## Full TypeScript conversion — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The page scripts are now TypeScript: `config.ts`,

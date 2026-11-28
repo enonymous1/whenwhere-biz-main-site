@@ -92,11 +92,12 @@ interface WhenWhereRulesEffective {
   readonly venueName: string | null;
 }
 
-/** A single drone position on the canvas. `c` is set only by heartPair. */
+/** A single drone position on the canvas. `c` is set only by heartPair; `d` is the depth offset in canvas px, set only by heartPair — positive toward the audience, so the hearts weave in depth (one passes in front of the other at each crossing) instead of cutting gaps out of the outlines. */
 interface Point {
   x: number;
   y: number;
   c?: string;
+  d?: number;
 }
 
 /** The word renderer tuning (see TUNING in the studio). */

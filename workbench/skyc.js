@@ -57,8 +57,9 @@
 // is viewed from the front, so canvas x (left->right) maps to Skybrush
 // -y (the audience's right is -y, since +y is left), canvas y
 // (top->bottom) maps to Skybrush -z (up is +z), and the formation sits
-// at x = 0. Centred on the show altitude:
-//   skyX = 0
+// at x = 0 — except for a design depth offset d (canvas px, positive
+// toward the audience; only the hearts set one, to weave in depth):
+//   skyX = -d * scale
 //   skyY = (W/2 - px) * scale
 //   skyZ = altitude + (H/2 - py) * scale
 // The plane faces the audience, who stand at -x looking towards +x.
@@ -204,11 +205,12 @@ var WhenWhereSkyc = (function () {
         return 1 + SIZE_PULSE_MAX * (0.5 - 0.5 * Math.cos((2 * Math.PI * secondsIntoHold) / SIZE_PULSE_PERIOD_SECONDS));
     }
     /**
-     * One formation position [0, y, z] scaled by `factor` around the
+     * One formation position [x, y, z] scaled by `factor` around the
      * formation centre (0, 0, altitude) — the Starburst's grow/shrink.
+     * The depth (x) is carried through unchanged.
      */
     function scaleFormationPoint(pos, altitude, factor) {
-        return [0, round3(pos[1] * factor), round3(altitude + (pos[2] - altitude) * factor)];
+        return [pos[0], round3(pos[1] * factor), round3(altitude + (pos[2] - altitude) * factor)];
     }
     /**
      * The finale's rotation angle (radians) at `secondsIntoHold` seconds
@@ -218,16 +220,17 @@ var WhenWhereSkyc = (function () {
         return (2 * Math.PI * secondsIntoHold) / ROTATION_PERIOD_SECONDS;
     }
     /**
-     * One formation position [0, y, z] rotated around the formation
+     * One formation position [x, y, z] rotated around the formation
      * centre (0, 0, altitude) in the y-z plane — the picture plane the
-     * audience sees. The audience-facing spin is clockwise.
+     * audience sees. The audience-facing spin is clockwise. The depth
+     * (x) is carried through unchanged.
      */
     function rotateFormationPoint(pos, altitude, angle) {
         var dy = pos[1];
         var dz = pos[2] - altitude;
         var c = Math.cos(angle);
         var s = Math.sin(angle);
-        return [0, round3(dy * c - dz * s), round3(altitude + dy * s + dz * c)];
+        return [pos[0], round3(dy * c - dz * s), round3(altitude + dy * s + dz * c)];
     }
     /**
      * The 360 rotation angle (radians) at `secondsIntoHold` seconds
@@ -500,7 +503,7 @@ var WhenWhereSkyc = (function () {
      */
     function buildShow(design, options) {
         var pts = design.points.map(function (p) {
-            return { x: p.x, y: p.y, c: p.c || '#ffffff' };
+            return { x: p.x, y: p.y, c: p.c || '#ffffff', d: p.d || 0 };
         });
         // Baked-in show effects, from the design's shape key: the
         // Starburst grows and shrinks, the Grand finale rotates. Designs
@@ -529,10 +532,13 @@ var WhenWhereSkyc = (function () {
         var after = nearestNeighbourStats(pts);
         var W = CANVAS_W;
         var H = CANVAS_H;
-        // Formation positions in the sky (the vertical plane).
+        // Formation positions in the sky (the vertical plane). A design
+        // depth offset d (canvas px, positive toward the audience — the
+        // hearts' weave) maps to skyX = -d * scale; every other shape
+        // has d = 0 and sits at x = 0.
         var formation = pts.map(function (p) {
             return [
-                0,
+                round3(-p.d * scale),
                 round3((W / 2 - p.x) * scale),
                 round3(options.altitude + (H / 2 - p.y) * scale),
             ];

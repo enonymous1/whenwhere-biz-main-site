@@ -535,8 +535,8 @@ crossings.
   casually). Add `srcset` with a 480 w variant when the photos are
   replaced with real show photos.
 - **Magic numbers:** if the studio grows a sixth shape, extract a
-  `GEOMETRY` object with named fields (heart size, centers, tilt, gap
-  radius, crossing thresholds, spin, pulse).
+  `GEOMETRY` object with named fields (heart size, centers, tilt, weave
+  depth, crossing thresholds, spin, pulse).
 - **Formation Workbench:** the studio's geometry already lives in
   `geometry.js`, shared with the unlisted workbench at
   [`workbench/index.html`](workbench/index.html) — a design tool for

@@ -17,14 +17,15 @@
 // - The interlock: the two hearts cross TWICE (top and bottom of the
 //   overlap, probed 2026-11-28 — the old diagonal layout crossed once
 //   and only the left heart carried a gap, so they merely touched).
-//   Each heart carries exactly one gap (one jump over 25px between
-//   consecutive points), at a different crossing: the left gap sits on
-//   the right heart's outline at the top crossing and the right gap
-//   sits on the left heart's outline at the bottom one, so they weave
-//   — left under at the top, right under at the bottom. The 25px
-//   threshold separates a real gap from normal resample spacing (~15px
-//   at 80 drones); at small counts (37) normal spacing exceeds it, so
-//   the jump assertions only run at 80 and 200.
+//   Both outlines stay complete — no jump over 25px between
+//   consecutive points in either heart — and the weave is in depth:
+//   each point carries d (canvas px, positive toward the audience),
+//   -10px where its heart passes behind and +10px where it passes in
+//   front, alternating — left behind at the top, right behind at the
+//   bottom. The 25px threshold separates a real break from normal
+//   resample spacing (~15px at 80 drones); at small counts (37)
+//   normal spacing exceeds it, so the jump assertions only run at 80
+//   and 200.
 // - wordPoints returns exactly its target (clamped 50-100) for known
 //   strings, including the clamp edges and empty input, split across
 //   glyphs in proportion to their stroke lengths, with no two dots
@@ -137,41 +138,34 @@ const ASSERTIONS = `(() => {
   check('heartPair(37) returns exactly 37', g.heartPair(37).length === 37, g.heartPair(37).length);
   check('heartPair(200) returns exactly 200', g.heartPair(200).length === 200, g.heartPair(200).length);
 
-  // The interlock, at the shipped size: two crossings, one gap in
-  // each heart, at different crossings (the weave). Each gap's midpoint
-  // sits on the other heart's outline.
+  // The interlock, at the shipped size: both outlines complete (no
+  // jump over 25px anywhere), and the weave in depth — each heart
+  // passes behind at one crossing and in front at the other (left
+  // behind at the top, right behind at the bottom), d reaching -10px
+  // behind and +10px in front.
   const hp80 = g.heartPair(80);
   const left80 = hp80.slice(0, 40), right80 = hp80.slice(40);
   const leftJumps = jumpsOver(left80, 25), rightJumps = jumpsOver(right80, 25);
-  check('heartPair(80): left heart has exactly one gap', leftJumps.length === 1, JSON.stringify(leftJumps));
-  check('heartPair(80): right heart has exactly one gap', rightJumps.length === 1, JSON.stringify(rightJumps));
-  const gapMid = (arr, jump) => { const a = arr[jump.i - 1], b = arr[jump.i]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  if (leftJumps.length === 1) {
-    const nearest = Math.min(...right80.map((p) => dist(p, gapMid(left80, leftJumps[0]))));
-    check('heartPair(80): the left gap sits on the right heart', nearest < 30, Math.round(nearest * 10) / 10 + 'px');
-  } else {
-    check('heartPair(80): the left gap sits on the right heart', false, 'no single gap to measure from');
-  }
-  if (rightJumps.length === 1) {
-    const nearest = Math.min(...left80.map((p) => dist(p, gapMid(right80, rightJumps[0]))));
-    check('heartPair(80): the right gap sits on the left heart', nearest < 30, Math.round(nearest * 10) / 10 + 'px');
-  } else {
-    check('heartPair(80): the right gap sits on the left heart', false, 'no single gap to measure from');
-  }
-  if (leftJumps.length === 1 && rightJumps.length === 1) {
-    // The gaps are at different crossings: the left gap is the top
-    // one (left under at the top), the right gap the bottom one.
-    const lm = gapMid(left80, leftJumps[0]), rm = gapMid(right80, rightJumps[0]);
-    check('heartPair(80): the gaps are at different crossings (left gap above the right gap)', lm.y < rm.y - 20, 'left y=' + Math.round(lm.y) + ' right y=' + Math.round(rm.y));
-  } else {
-    check('heartPair(80): the gaps are at different crossings (left gap above the right gap)', false, 'no single gap per heart to measure from');
-  }
+  check('heartPair(80): left heart has no break (no jump over 25px)', leftJumps.length === 0, JSON.stringify(leftJumps));
+  check('heartPair(80): right heart has no break (no jump over 25px)', rightJumps.length === 0, JSON.stringify(rightJumps));
+  check('heartPair(80): every point carries a finite depth', hp80.every((p) => Number.isFinite(p.d)), 'd from ' + Math.min(...hp80.map((p) => p.d)) + ' to ' + Math.max(...hp80.map((p) => p.d)) + 'px');
+  const minD = (arr, yMax) => Math.min(...arr.filter((p) => p.y < yMax).map((p) => p.d));
+  const maxD = (arr, yMin) => Math.max(...arr.filter((p) => p.y > yMin).map((p) => p.d));
+  check('heartPair(80): left heart passes behind at the top crossing', minD(left80, 340) < -5, 'min d above y=340: ' + minD(left80, 340) + 'px');
+  check('heartPair(80): left heart passes in front at the bottom crossing', maxD(left80, 370) > 5, 'max d below y=370: ' + maxD(left80, 370) + 'px');
+  check('heartPair(80): right heart passes in front at the top crossing', Math.max(...right80.filter((p) => p.y < 340).map((p) => p.d)) > 5, 'max d above y=340: ' + Math.max(...right80.filter((p) => p.y < 340).map((p) => p.d)) + 'px');
+  check('heartPair(80): right heart passes behind at the bottom crossing', Math.min(...right80.filter((p) => p.y > 370).map((p) => p.d)) < -5, 'min d below y=370: ' + Math.min(...right80.filter((p) => p.y > 370).map((p) => p.d)) + 'px');
+  check('heartPair(80): depth amplitude is ~10px', Math.max(...hp80.map((p) => Math.abs(p.d))) > 9 && Math.max(...hp80.map((p) => Math.abs(p.d))) <= 10, 'max |d| ' + Math.max(...hp80.map((p) => Math.abs(p.d))) + 'px');
   check('heartPair(80): all points inside the 900x732 canvas', inCanvas(hp80), hp80.length + ' points');
-  // Same two-gap pattern at 200 drones, so it is not a coincidence of 80.
+  // Same complete-outline + alternating-depth pattern at 200 drones,
+  // so it is not a coincidence of 80.
   const hp200 = g.heartPair(200);
-  check('heartPair(200): one gap in each heart',
-    jumpsOver(hp200.slice(0, 100), 25).length === 1 && jumpsOver(hp200.slice(100), 25).length === 1,
+  check('heartPair(200): neither heart has a break',
+    jumpsOver(hp200.slice(0, 100), 25).length === 0 && jumpsOver(hp200.slice(100), 25).length === 0,
     'left ' + JSON.stringify(jumpsOver(hp200.slice(0, 100), 25)) + ' right ' + JSON.stringify(jumpsOver(hp200.slice(100), 25)));
+  check('heartPair(200): the depths still alternate (left behind at the top, in front at the bottom)',
+    minD(hp200.slice(0, 100), 340) < -5 && maxD(hp200.slice(0, 100), 370) > 5,
+    'left min d above y=340: ' + minD(hp200.slice(0, 100), 340) + ' max d below y=370: ' + maxD(hp200.slice(0, 100), 370));
 
   // thinUniform: exactly the target, drawn from the input, no duplicates;
   // a short input comes back whole.

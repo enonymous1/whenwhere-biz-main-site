@@ -4,6 +4,30 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Baked-in show effects + preview show picker + ground-floor export block — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The Starburst's baked-in effect is now a grow-only
+  size pulse, not a brightness pulse: the star swells to 5% bigger
+  than its design size and back on a 5s period, baked into the show
+  file as 1s waypoints. The design size is the smallest the formation
+  ever is, so drone spacing never dips below the design value and the
+  hold starts and ends at the design pose. Swept stats 9.8–70.2m at the
+  default altitude; the closest pair never drops below 1.5m. The
+  Grand finale still rotates one full turn per 30s of hold. The 3D
+  preview gained a Show dropdown to switch between the five baked-in
+  shows (each opens at its fleet count) and an opt-in light pulse:
+  a toggle plus a period slider (3–10s, default 4s) in the workbench
+  export settings and as a live try-out in the preview, on any shape.
+  The pulse floor is 40% in sRGB terms (about 13% of full linear light
+  in the .skyc); the period floor is 3s, because a 2s period samples a
+  constant 70% with 1s light-program steps instead of breathing.
+- 2026-11-28 — The ground floor is now enforced, not just warned
+  about: when the lowest drone is below ground, all three export
+  buttons (.skyc, CSV, Google Earth) are disabled and the stats line
+  says "(exports blocked)". Raising the centre altitude or lowering
+  the drone count re-enables them. The 3D preview button is unaffected
+  — you can still view an underground arrangement, just not export it.
+
 ## Flight rules file (rules.js) — 2026-11-27 (no version bump)
 
 - 2026-11-27 — The FAA limits are now a config file, not constants

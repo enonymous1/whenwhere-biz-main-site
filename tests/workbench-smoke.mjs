@@ -563,6 +563,30 @@ async function main() {
     })()`);
     check('stats line warns when the closest pair is below the 1.5m minimum (1m spacing)', typeof tight === 'string'
       && tight.includes('below the 1.5m minimum'));
+    // Dropping the altitude so the lowest drone goes below ground
+    // blocks the exports: all three buttons disable and the stats
+    // line says why. Raising it back re-enables them.
+    const groundBlock = await evaluate(`(function () {
+      var a = document.getElementById('altitudeRange');
+      a.value = '20';
+      a.dispatchEvent(new Event('input'));
+      var blocked = {
+        stats: document.getElementById('exportStats').textContent,
+        skyc: document.getElementById('exportSkycBtn').disabled,
+        csv: document.getElementById('exportCsvBtn').disabled,
+        kmz: document.getElementById('exportKmzBtn').disabled,
+      };
+      a.value = '40';
+      a.dispatchEvent(new Event('input'));
+      blocked.skycAfter = document.getElementById('exportSkycBtn').disabled;
+      blocked.csvAfter = document.getElementById('exportCsvBtn').disabled;
+      return JSON.stringify(blocked);
+    })()`);
+    const groundBlockObj = JSON.parse(groundBlock);
+    check('exports block when the lowest drone is below ground (20m altitude) and re-enable at 40m', typeof groundBlockObj.stats === 'string'
+      && groundBlockObj.stats.includes('below ground') && groundBlockObj.stats.includes('exports blocked')
+      && groundBlockObj.skyc === true && groundBlockObj.csv === true && groundBlockObj.kmz === true
+      && groundBlockObj.skycAfter === false && groundBlockObj.csvAfter === false);
     // The Takeoff spacing slider floor follows the rules file.
     const takeoffMin = await evaluate(`document.getElementById('takeoffSpacingRange').min`);
     check('takeoff spacing slider floor follows the rules (min 0.5m)', takeoffMin === '0.5');

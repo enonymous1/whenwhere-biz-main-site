@@ -431,6 +431,12 @@ if (!RULES) {
   var venueOrient = /** @type {HTMLInputElement} */ (document.getElementById('venueOrient'));
   var venueOrientVal = document.getElementById('venueOrientVal');
   var exportKmzBtn = /** @type {HTMLButtonElement} */ (document.getElementById('exportKmzBtn'));
+  var exportSkycBtn = /** @type {HTMLButtonElement} */ (document.getElementById('exportSkycBtn'));
+  var exportCsvBtn = /** @type {HTMLButtonElement} */ (document.getElementById('exportCsvBtn'));
+  // Whether the lowest drone is below ground, from the last stats
+  // refresh. When true the three export buttons are disabled, so no
+  // invalid show file can be produced — the stats line says why.
+  var exportBlocked = false;
   try {
     var savedVenue = JSON.parse(localStorage.getItem(VENUE_KEY) || 'null');
     if (savedVenue) {
@@ -459,7 +465,7 @@ if (!RULES) {
     } catch (e) { /* storage full or blocked — the fields still work */ }
   }
   function refreshKmzButton() {
-    exportKmzBtn.disabled = !currentVenue();
+    exportKmzBtn.disabled = exportBlocked || !currentVenue();
   }
   [venueLat, venueLon].forEach(function (el) {
     el.addEventListener('input', function () { saveVenue(); refreshKmzButton(); });
@@ -525,10 +531,18 @@ if (!RULES) {
     var s = WhenWhereSkyc.buildShow(currentDesign(pts), opts).stats;
     var statsText = s.drones + ' drones · ' + s.width + 'm wide · ' + s.height + 'm tall · ' + s.minHeight + '–' + s.maxHeight + 'm above ground · ' + s.gridWidth + 'm × ' + s.gridDepth + 'm takeoff grid · closest pair ' + s.minSpacing + 'm · typical spacing ' + s.medianSpacing + 'm · ' + s.totalSeconds + 's total (30s up · ' + Number(holdRange.value) + 's hold · 30s down)';
     if (s.maxHeight > RULES.maxAltitudeMeters) statsText += ' · ⚠ highest drone above the ' + RULES.maxAltitudeMeters + 'm ceiling';
-    if (s.minHeight < 0) statsText += ' · ⚠ the lowest drone is below ground — raise the centre altitude';
+    if (s.minHeight < 0) statsText += ' · ⚠ the lowest drone is below ground — raise the centre altitude (exports blocked)';
     if (s.minSpacing < RULES.minDroneDistanceMeters) statsText += ' · ⚠ closest pair below the ' + RULES.minDroneDistanceMeters + 'm minimum';
     if (opts.takeoffSpacing < RULES.minLaunchPitchMeters) statsText += ' · ⚠ takeoff spacing below the ' + RULES.minLaunchPitchMeters + 'm launch-pad norm (rotor downwash)';
     exportStatsEl.textContent = statsText;
+    // The ground floor: never produce an invalid show file. When the
+    // lowest drone is below ground the three export buttons are
+    // disabled. Raising the altitude or lowering the count re-enables
+    // them, via the next stats refresh.
+    exportBlocked = s.minHeight < 0;
+    exportSkycBtn.disabled = exportBlocked;
+    exportCsvBtn.disabled = exportBlocked;
+    refreshKmzButton();
   }
   function bindExportRange(el, outId, fmt) {
     var out = document.getElementById(outId);
@@ -576,6 +590,7 @@ if (!RULES) {
   document.getElementById('exportSkycBtn').addEventListener('click', function () {
     var pts = currentDesignPoints();
     if (!pts.length) return;
+    if (exportBlocked) { exportNote.textContent = 'Exports are blocked — the lowest drone is below ground. Raise the centre altitude (or lower the drone count) first.'; return; }
     var out = WhenWhereSkyc.exportSkyc(currentDesign(pts), exportOptions());
     downloadBytes(out.bytes, out.filename);
     exportNote.textContent = 'Exported ' + out.filename + ' — ' + out.stats.drones + ' drones, ' + out.stats.width + 'm wide at ' + Number(altitudeRange.value) + 'm, ' + out.stats.totalSeconds + 's total (30s takeoff from a ' + out.stats.gridCols + '×' + out.stats.gridRows + ' ground grid, ' + out.stats.gridWidth + 'm × ' + out.stats.gridDepth + 'm, ' + Number(holdRange.value) + 's hold, 30s landing).';
@@ -583,6 +598,7 @@ if (!RULES) {
   document.getElementById('exportCsvBtn').addEventListener('click', function () {
     var pts = currentDesignPoints();
     if (!pts.length) return;
+    if (exportBlocked) { exportNote.textContent = 'Exports are blocked — the lowest drone is below ground. Raise the centre altitude (or lower the drone count) first.'; return; }
     var out = WhenWhereSkyc.exportCsv(currentDesign(pts), exportOptions());
     downloadBytes(out.bytes, out.filename);
     exportNote.textContent = 'Exported ' + out.filename + ' — one CSV per drone (' + out.stats.drones + ' files), Time,x,y,z,R,G,B every second, ' + out.stats.totalSeconds + 's total.';
@@ -590,6 +606,7 @@ if (!RULES) {
   document.getElementById('exportKmzBtn').addEventListener('click', function () {
     var pts = currentDesignPoints();
     if (!pts.length) return;
+    if (exportBlocked) { exportNote.textContent = 'Exports are blocked — the lowest drone is below ground. Raise the centre altitude (or lower the drone count) first.'; return; }
     var venue = currentVenue();
     if (!venue) {
       exportNote.textContent = 'Enter the venue latitude and longitude above to export to Google Earth.';

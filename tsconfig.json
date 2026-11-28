@@ -1,9 +1,11 @@
 {
-  // The page scripts are TypeScript (config.ts + geometry.ts +
-  // studio.ts + workbench/workbench.ts + workbench/skyc.ts +
-  // workbench/venue-map.ts + preview-3d.ts, with the shared types in
-  // types.ts). tsc emits the .js files the pages load, in place
-  // (outDir unset), and the emitted .js are COMMITTED — a gitignored
+  // The page scripts are TypeScript, under src/ (config.ts +
+  // geometry.ts + studio.ts + workbench/workbench.ts +
+  // workbench/skyc.ts + workbench/venue-map.ts + preview-3d.ts, with
+  // the shared types in types.ts). tsc emits the .js files the pages
+  // load at the repo root (outDir "." with rootDir "src", so
+  // src/config.ts -> config.js and src/workbench/skyc.ts ->
+  // workbench/skyc.js), and the emitted .js are COMMITTED — a gitignored
   // .js would not reach the Pages artifact, so the deployed site
   // would have no scripts. `npm run build` runs this;
   // `npm run typecheck` checks without emitting.
@@ -20,14 +22,20 @@
   // it a module and hide them). preview-3d.ts is the one module: it
   // imports Three.js, so it needs "module": "ESNext" (the classic
   // scripts emit as plain scripts either way, since they have no
-  // import/export).
+  // import/export). The Three.js import is declared as any in
+  // src/vendor/three/three.module.min.d.ts — that file sits at
+  // src/vendor/three/ so the src/ import resolves to it, while the
+  // emitted preview-3d.js at the repo root resolves the same
+  // './vendor/three/three.module.min.js' specifier to vendor/three/.
   "compilerOptions": {
     "target": "ES2020",
     "module": "ESNext",
     "lib": ["ES2020", "DOM"],
     "strict": false,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": "src",
+    "outDir": "."
   },
-  "include": ["config.ts", "rules.ts", "geometry.ts", "studio.ts", "workbench/workbench.ts", "workbench/skyc.ts", "workbench/venue-map.ts", "preview-3d.ts", "types.ts"],
+  "include": ["src/**/*.ts"],
   "exclude": ["node_modules"]
 }

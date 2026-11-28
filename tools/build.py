@@ -7,7 +7,7 @@ references meets the site's spec (hero at most 1248px wide, occasion
 cards at most 900px; JPEG quality 80, progressive), syncs each <img>
 tag's width and height attributes to the file on disk, and validates
 the page (the generated config.js and studio.js through `node --check`
-— the sources are config.ts and studio.ts, compiled by `npm run build`,
+— the sources are src/config.ts and src/studio.ts, compiled by `npm run build`,
 the fleet counts, and that no inline executable script remains — the
 Content Security Policy allows script-src 'self' only).
 
@@ -111,14 +111,14 @@ def optimize_images(html, write=True):
 def _validate_built_html(html):
     """Fail the build if the shipped page is broken.
 
-    The page is hand-edited and its scripts live in config.ts (the
-    launch settings), rules.ts (the flight rules: FAA baseline + venue
-    override), geometry.ts (the formation geometry, bound by the
-    createGeometry factory), workbench/skyc.ts (the .skyc exporter,
-    reused here for the preview's compliance line), and studio.ts
-    (the machinery) — compiled to the .js files the page loads by
-    `npm run build`, so a typo in any of them would ship silently
-    without this. Check the page loads config.js before rules.js
+    The page is hand-edited and its scripts live in src/config.ts (the
+    launch settings), src/rules.ts (the flight rules: FAA baseline +
+    venue override), src/geometry.ts (the formation geometry, bound by
+    the createGeometry factory), src/workbench/skyc.ts (the .skyc
+    exporter, reused here for the preview's compliance line), and
+    src/studio.ts (the machinery) — compiled to the .js files the page
+    loads by `npm run build`, so a typo in any of them would ship
+    silently without this. Check the page loads config.js before rules.js
     before geometry.js before skyc.js before studio.js, carries no
     inline executable script (the Content Security Policy allows
     script-src 'self' only), and run all five generated .js files

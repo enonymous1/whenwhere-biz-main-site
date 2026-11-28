@@ -61,10 +61,11 @@ jobs:
         with:
           node-version: '22'
 
-      # The page scripts are TypeScript (config.ts, rules.ts,
-      # geometry.ts, studio.ts, workbench/*.ts, preview-3d.ts): tsc
-      # emits the .js files the pages load, in place, and the emitted
-      # .js are committed so the Pages artifact always has them.
+      # The page scripts are TypeScript (src/config.ts, src/rules.ts,
+      # src/geometry.ts, src/studio.ts, src/workbench/*.ts,
+      # src/preview-3d.ts): tsc emits the .js files the pages load at
+      # the repo root, and the emitted .js are committed so the Pages
+      # artifact always has them.
       # build.py (above) already checked the committed .js; this step
       # rebuilds them from the .ts sources before the tests run.
       - name: Install dependencies

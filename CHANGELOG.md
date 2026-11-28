@@ -4,6 +4,26 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## TypeScript sources move to src/ — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The repo root listed every page script twice (a `.ts`
+  source next to its generated `.js`). The sources now live under
+  `src/` (same layout as before, `workbench/` included) and `tsc`
+  emits the `.js` at the repo root (`rootDir: "src"`, `outDir: "."`),
+  so the HTML, the Pages artifact and the workflow's freshness check
+  are unchanged. The emitted `.js` are byte-identical except the
+  `preview-3d.js` header comment. The Three.js typing moved with the
+  sources: an ambient module declaration with a relative name is
+  illegal (TS2436), so the sibling declaration now sits at
+  `src/vendor/three/three.module.min.d.ts` and the `vendor/` copy is
+  gone — the `src/` import and the emitted root `.js` resolve the
+  same `'./vendor/three/three.module.min.js'` specifier from their
+  own locations. Full suite green after the move (typecheck, build,
+  build check, geometry 58 assertions, both smokes, HTTP harnesses,
+  skyc2, effects, dropdown, 3D preview load). The README file tree
+  also drops the stale "52 assertions" for the geometry tests (58
+  since the depth weave).
+
 ## Hearts weave in depth — complete outlines, no gaps — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The Interlocking hearts cut a chunk out of each heart:

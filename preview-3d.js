@@ -1,7 +1,8 @@
 // 3D preview of a When&Where drone light show.
 //
 // Reads the show from localStorage (key `wwPreview3D`, written by the
-// workbench / studio "Preview in 3D" button as { design, options }),
+// workbench / studio "Preview in 3D" button as { design, options }
+// — plus `word`, the word settings, when the design is a word),
 // and falls back to the interlocking hearts demo when nothing was
 // saved. The show is built with the same WhenWhereSkyc.buildShow the
 // .skyc export uses, so the 3D picture is the same show that flies.
@@ -65,6 +66,12 @@ function loadDesign(GEO) {
         // it to rebuild the formation. Words and old saves have none.
         var shape = (saved.design.shape && SHAPE_KEYS.indexOf(saved.design.shape) !== -1)
             ? saved.design.shape : null;
+        // The word settings, when the sender sent a word — the font and
+        // the TUNING values the word box rasterises with, so a typed word
+        // matches the workbench's.
+        var word = (saved.word && typeof saved.word.text === 'string'
+            && typeof saved.word.css2 === 'string' && typeof saved.word.font === 'string')
+            ? saved.word : null;
         return {
             design: saved.design,
             options: {
@@ -79,6 +86,7 @@ function loadDesign(GEO) {
             },
             shape: shape,
             fromSaved: true,
+            word: word,
         };
     }
     return {
@@ -86,6 +94,7 @@ function loadDesign(GEO) {
         options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, rotate360: false, separatePoints: GEO.separatePoints },
         shape: 'heart',
         fromSaved: false,
+        word: null,
     };
 }
 function fmtTime(s) {
@@ -131,17 +140,31 @@ function main() {
     // The display name of the show on screen — the loaded design's name
     // at first, the picked shape's name after the picker is used.
     var showName = loaded.design.name;
+    // The word design on screen (the loaded one, or one typed in the
+    // preview's own word box) — the Show picker's "Your words" entry
+    // restores it after a shape was picked. Null until a word is loaded
+    // or typed.
+    var wordDesign = shape ? null : loaded.design;
+    // The word settings the workbench/studio sent (or the Marcellus
+    // defaults): the font to load and the TUNING values the preview's
+    // own word box rasterises with, so a typed word matches the
+    // workbench's.
+    var wordSettings = loaded.word || {
+        text: '', css2: 'family=Marcellus', font: 'Marcellus, Georgia, serif', weight: 700,
+        size: 190, perGlyph: 25, minGap: 10.5, sampleStep: 2, threshold: 110,
+    };
     function round1(v) { return Math.round(v * 10) / 10; }
     // ---- Show state: rebuilt by buildShowState whenever the count changes. ----
     var show;
     var stats;
     var total;
-    var holdStart;
-    var holdEnd;
+    // The held moments, in order — one entry for a single formation,
+    // one per slide for a word. The title and the per-frame colours
+    // read this, not a single hold window.
+    var slideSchedule = [];
     var drones;
     var n;
     var trajs;
-    var colours;
     var minBX, maxBX, minBY, maxBY, bboxW, bboxH;
     var bufferRadius, fitRadius;
     var positions, colors, droneGeo;
@@ -149,7 +172,15 @@ function main() {
     var currentDesign = loaded.design;
     var titleEl = document.getElementById('previewTitle');
     var statsEl = document.getElementById('previewStats');
-    titleEl.textContent = '3D Preview — ' + loaded.design.name;
+    var currentTitle = '3D Preview — ' + loaded.design.name;
+    titleEl.textContent = currentTitle;
+    /** Sets the title, remembering it so the frame loop can tell when the moment on screen has changed. */
+    function setTitle(text) {
+        if (text === currentTitle)
+            return;
+        currentTitle = text;
+        titleEl.textContent = text;
+    }
     var container = document.getElementById('scene');
     var renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -386,28 +417,31 @@ function main() {
         // baked-in effects apply: the Starburst grows and shrinks, the
         // Grand finale rotates. The count slider rebuilds with a fresh
         // {name, points} design, so the key is attached here, not by the
-        // caller.
+        // caller. A word design carries its slides the same way.
         var designWithShape = { name: design.name, points: design.points };
         if (shape)
             designWithShape.shape = shape;
+        if (design.slides)
+            designWithShape.slides = design.slides;
         var built = WhenWhereSkyc.buildShow(designWithShape, currentOptions);
         show = built.show;
         stats = built.stats;
+        slideSchedule = built.slides;
         total = stats.totalSeconds;
-        holdStart = 30;
-        holdEnd = 30 + currentOptions.holdSeconds;
         drones = show.swarm.drones;
         n = drones.length;
-        // Per-drone trajectory waypoints and formation colour (sRGB 0-255).
+        // Per-drone trajectory waypoints.
         trajs = drones.map(function (d) { return d.settings.trajectory.points; });
-        colours = design.points.map(function (p) {
-            return WhenWhereSkyc.hexToRgb((p && p.c) || '#ffffff');
-        });
         // The formation's actual bounding box, from the trajectory points
-        // at the hold (Skybrush [x, y, z] -> Three.js [-y, z, x]). This is
-        // the picture as it flies — NOT the design canvas (stats.width /
-        // stats.height), which is the full area the design could occupy.
-        // The hearts, for instance, are 70.2m wide on a 205.9m canvas.
+        // in the show segment (Skybrush [x, y, z] -> Three.js [-y, z, x]).
+        // This is the picture as it flies — NOT the design canvas
+        // (stats.width / stats.height), which is the full area the design
+        // could occupy. The hearts, for instance, are 70.2m wide on a
+        // 205.9m canvas. Every show-segment waypoint counts, not just the
+        // first hold: a rotating shape sweeps a disc, and a word sweeps
+        // every slide, so the box is the swept extent, not the starting
+        // pose. Static shapes have two identical hold points, so their
+        // box is unchanged.
         minBX = Infinity;
         maxBX = -Infinity;
         minBY = Infinity;
@@ -415,13 +449,9 @@ function main() {
         for (var b = 0; b < n; b++) {
             var tpts = trajs[b];
             for (var k = 0; k < tpts.length; k++) {
-                // Every hold waypoint, not just the first: a rotating shape
-                // sweeps a disc, so the box is the swept extent, not the
-                // starting pose. Static shapes have two identical hold points,
-                // so their box is unchanged.
-                if (tpts[k][0] < holdStart || tpts[k][0] > holdEnd)
+                if (tpts[k][0] < 30 || tpts[k][0] > total - 30)
                     continue;
-                var fp = tpts[k][1]; // Skybrush [x (front), y (left), z (up)] at the hold
+                var fp = tpts[k][1]; // Skybrush [x (front), y (left), z (up)] in the show
                 var bx = -fp[1];
                 var by = fp[2];
                 if (bx < minBX)
@@ -764,22 +794,34 @@ function main() {
     }
     function updateDrones(time) {
         var dim = dimToggle.checked ? DIM : 0;
-        var inHold = time >= holdStart && time < holdEnd;
+        // Which moment is on screen, if any: a slide's hold shows its
+        // colours (breathing with the light pulse when that is on); the
+        // takeoff, the dark reconfigures and the landing show the drones
+        // dim (or dark, when the dim box is unchecked). A drone parked
+        // for a slide reads black in that slide's colours, so it flies
+        // dark, as it really does.
+        var slide = null;
+        for (var s = 0; s < slideSchedule.length; s++) {
+            if (time >= slideSchedule[s].startSeconds && time < slideSchedule[s].endSeconds) {
+                slide = slideSchedule[s];
+                break;
+            }
+        }
         for (var i = 0; i < n; i++) {
             var p = sampleDrone(i, time);
             positions[i * 3] = p[0];
             positions[i * 3 + 1] = p[1];
             positions[i * 3 + 2] = p[2];
-            var c = colours[i];
-            if (inHold) {
+            if (slide) {
                 // Full formation colour for the whole hold — unless the
                 // opt-in light pulse is on, in which case the lights breathe
                 // on the chosen period, the same factor the exported light
-                // program uses. The Starburst's size pulse is a change of
-                // size, and it lives in the trajectory, so the positions
-                // above already carry it.
+                // program uses, counted from this slide's hold. The
+                // Starburst's size pulse is a change of size, and it lives in
+                // the trajectory, so the positions above already carry it.
+                var c = slide.colours[i];
                 var f = currentOptions.lightPulse
-                    ? WhenWhereSkyc.pulseFactor(time - holdStart, currentOptions.lightPulsePeriodSeconds || 4) : 1;
+                    ? WhenWhereSkyc.pulseFactor(time - slide.startSeconds, currentOptions.lightPulsePeriodSeconds || 4) : 1;
                 colors[i * 3] = (c[0] / 255) * f;
                 colors[i * 3 + 1] = (c[1] / 255) * f;
                 colors[i * 3 + 2] = (c[2] / 255) * f;
@@ -814,6 +856,17 @@ function main() {
             timeRange.value = String(t);
             updateTimeLabel();
         }
+        // The title names the moment on screen: the slide's name during
+        // its hold, the show's name while taking off, reconfiguring or
+        // landing.
+        var titleNow = '3D Preview — ' + showName;
+        for (var ts = 0; ts < slideSchedule.length; ts++) {
+            if (t >= slideSchedule[ts].startSeconds && t < slideSchedule[ts].endSeconds) {
+                titleNow = '3D Preview — ' + slideSchedule[ts].name;
+                break;
+            }
+        }
+        setTitle(titleNow);
         // Held on-screen buttons: zoom and pan keep moving while held.
         if (held.zoomIn)
             zoomBy(Math.exp(-0.5 * dt));
@@ -877,23 +930,134 @@ function main() {
         countRange.value = String(stats.drones);
         countValue.textContent = String(stats.drones);
     }
-    // ---- Show picker: switch to any of the five built-in shows. ----
+    // ---- Show picker: switch to any of the five built-in shows, or back to the words. ----
     // Each show opens at its designed fleet count; the altitude and the
     // timeline keep their place. Words have no shape key, so the picker
-    // starts on the placeholder for them — picking a show replaces the
-    // word with that show.
+    // starts on "Your words" for them — picking a show replaces the
+    // word with that show, and picking "Your words" puts the loaded
+    // (or last typed) word design back.
     function setShape(newShape) {
-        if (!newShape || !SHAPE_FNS[newShape])
+        if (!newShape)
+            return;
+        if (newShape === 'word') {
+            if (!wordDesign)
+                return;
+            shape = null;
+            showName = wordDesign.name;
+            shapeSelect.value = 'word';
+            setTitle('3D Preview — ' + showName);
+            countRow.hidden = true;
+            buildShowState(wordDesign);
+            return;
+        }
+        if (!SHAPE_FNS[newShape])
             return;
         shape = newShape;
         showName = SHAPE_NAMES[newShape];
         shapeSelect.value = newShape;
-        titleEl.textContent = '3D Preview — ' + showName;
+        setTitle('3D Preview — ' + showName);
         countRow.hidden = false;
         setCount(WHENWHERE_CONFIG.FLEET[newShape]);
     }
-    shapeSelect.value = shape || '';
+    shapeSelect.value = shape || (wordDesign ? 'word' : '');
     shapeSelect.addEventListener('change', function () { setShape(shapeSelect.value); });
+    // ---- Your words: type a message and fly it. ----
+    // Rasterises the text with the workbench's settings (or the
+    // Marcellus defaults), so the preview's words match the workbench's
+    // — the font loads on demand first, the same way the workbench
+    // loads it, because canvas measurements fall back to Georgia until
+    // the face is really there. Long messages split into moments, and
+    // the show flies each one with a dark reconfigure between them,
+    // exactly as the export does.
+    var wordInput = document.getElementById('wordInput');
+    var wordShowBtn = document.getElementById('wordShowBtn');
+    var wordOption = shapeSelect.querySelector('option[value="word"]');
+    if (wordOption)
+        wordOption.disabled = !wordDesign;
+    if (loaded.word)
+        wordInput.value = loaded.word.text;
+    function applyWordSettings() {
+        var T = GEO.tuning;
+        T.font = wordSettings.font;
+        T.weight = wordSettings.weight;
+        T.size = wordSettings.size;
+        T.perGlyph = wordSettings.perGlyph;
+        T.minGap = wordSettings.minGap;
+        T.sampleStep = wordSettings.sampleStep;
+        T.threshold = wordSettings.threshold;
+    }
+    function ensureWordFont(done) {
+        var family = wordSettings.font.split(',')[0];
+        var id = 'pv-font-' + family.replace(/\s+/g, '-');
+        if (!document.getElementById(id)) {
+            var link = document.createElement('link');
+            link.id = id;
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?' + wordSettings.css2 + '&display=swap';
+            document.head.appendChild(link);
+        }
+        var tries = 0;
+        (function poll() {
+            var faces = [];
+            document.fonts.forEach(function (face) { if (face.family === family)
+                faces.push(face); });
+            if (faces.some(function (face) { return face.status === 'loaded'; })) {
+                done();
+                return;
+            }
+            if (tries++ >= 100) {
+                done();
+                return;
+            }
+            document.fonts.load(wordSettings.weight + ' ' + wordSettings.size + 'px "' + family + '"').catch(function () { return null; });
+            setTimeout(poll, 100);
+        })();
+    }
+    function buildWordDesign(text) {
+        var shown = GEO.wordShow(text);
+        if (!shown.slides.length)
+            return null;
+        var palette = WHENWHERE_CONFIG.PALETTES.word;
+        var slides = shown.slides.map(function (slide, i) {
+            var sname = '“' + slide.text + '” — your words in the sky';
+            if (shown.slides.length > 1)
+                sname += ' (' + (i + 1) + ' of ' + shown.slides.length + ')';
+            return {
+                name: sname,
+                label: slide.text,
+                points: slide.points.map(function (p, idx) {
+                    return { x: p.x, y: p.y, c: palette[idx % palette.length] };
+                }),
+            };
+        });
+        var name = slides.length > 1
+            ? '“' + shown.slides.map(function (s) { return s.text; }).join('” then “') + '” — your words in the sky (' + slides.length + ' moments)'
+            : '“' + shown.slides[0].text + '” — your words in the sky';
+        return { name: name, points: slides[0].points, slides: slides };
+    }
+    function showWords(text) {
+        text = (text || '').toUpperCase().trim();
+        if (!text)
+            return;
+        applyWordSettings();
+        ensureWordFont(function () {
+            var design = buildWordDesign(text);
+            if (!design)
+                return;
+            wordDesign = design;
+            if (wordOption)
+                wordOption.disabled = false;
+            shape = null;
+            showName = design.name;
+            shapeSelect.value = 'word';
+            countRow.hidden = true;
+            buildShowState(design);
+            setTitle('3D Preview — ' + showName);
+        });
+    }
+    wordShowBtn.addEventListener('click', function () { showWords(wordInput.value); });
+    wordInput.addEventListener('keydown', function (e) { if (e.key === 'Enter')
+        showWords(wordInput.value); });
     // ---- Centre altitude slider: move the picture up or down. ----
     // The formation points are untouched — only the centre altitude
     // changes, so this works for words as well as shapes. The readout
@@ -974,6 +1138,15 @@ function main() {
         get bufferRadius() { return Math.round(bufferRadius); },
         get shape() { return shape; },
         get warning() { return previewWarning.hidden ? '' : previewWarning.textContent; },
+        get currentSlide() {
+            for (var s = 0; s < slideSchedule.length; s++) {
+                if (t >= slideSchedule[s].startSeconds && t < slideSchedule[s].endSeconds)
+                    return slideSchedule[s].name;
+            }
+            return '';
+        },
+        get slideLabels() { return slideSchedule.map(function (s) { return s.label; }); },
+        setWords: showWords,
         setTime: function (v) { t = v; timeRange.value = String(v); updateTimeLabel(); },
         setPlaying: setPlaying,
         setCount: setCount,

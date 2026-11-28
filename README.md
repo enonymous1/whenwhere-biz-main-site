@@ -574,7 +574,12 @@ crossings.
   camera (Audience / Top / Side), and the drones shown dim during
   takeoff and landing so the climb can be followed — their show
   lights are off then, and they light up in full colour when the
-  picture forms. The view is fully steerable: drag to orbit,
+  picture forms. A word message split into moments flies the same
+  way: the drones hold the first moment, go dark, reconfigure to the
+  next one and light up again, and the title names the moment on
+  screen. The preview's Show picker has a "Your words" entry, and a
+  word box under it types a new message straight into the preview.
+  The view is fully steerable: drag to orbit,
   right-drag (or Shift-drag) to move it, scroll or pinch to zoom, or
   use the on-screen pad (the arrow buttons and arrow keys move the
   camera — up raises it, so the picture shifts down; + / − zoom,
@@ -657,7 +662,7 @@ whenwhere-drone-light-shows/
 ├── tests/
 │   ├── smoke.mjs               # CDP smoke test: formation counts, labels, JS errors
 │   ├── workbench-smoke.mjs     # CDP smoke test for the workbench: formations, words, palette, design summary, Skybrush export
-│   ├── geometry.mjs            # CDP unit tests: pure geometry, 61 assertions
+│   ├── geometry.mjs            # CDP unit tests: pure geometry, 68 assertions
 │   └── capture-assembly.mjs    # CDP frame capture for the assembly GIF
 ├── CHANGELOG.md                # one line per shipped change, dated
 ├── README.md

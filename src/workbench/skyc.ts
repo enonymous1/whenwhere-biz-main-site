@@ -183,6 +183,30 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
   var LIGHT_PULSE_PERIOD_MAX = 10;
 
   /**
+   * Multi-slide words: the dark reconfigure between moments. Between
+   * slides the drones fly dark from one slide's positions to the
+   * next — the same fleet, no landing. The transit is 1s waypoints
+   * on a straight line, at most 5 m/s (a show drone's comfortable
+   * transit speed), at least 5s (the audience needs a beat of
+   * darkness to read the change) and at most 30s (a very long move
+   * still lands inside the show). The time is computed from the
+   * longest paired move, so a close pair of slides changes fast and
+   * a far-apart pair takes the time it needs.
+   *
+   * A slide with fewer points than the fleet parks its shortfall
+   * drones dark behind the picture (40m back, at the centre
+   * altitude, 2m apart — clear of the 1.5m floor and of the picture
+   * plane) for that slide, then flies them back in for the next one.
+   * A short slide can never be rasterised up to the fleet: its
+   * strokes only hold so many drones 1.5m apart.
+   */
+  var SLIDE_TRANSIT_SPEED_MPS = 5;
+  var SLIDE_TRANSIT_MIN_SECONDS = 5;
+  var SLIDE_TRANSIT_MAX_SECONDS = 30;
+  var SLIDE_PARK_X_METRES = 40;
+  var SLIDE_PARK_SPACING_METRES = 2;
+
+  /**
    * The light-pulse brightness factor (0.4-1.0) at `secondsIntoHold`
    * seconds into the hold, on a `periodSeconds` breathe: a sine, 1.0
    * at a quarter period, 0.4 at three quarters, back to 1.0 every
@@ -514,10 +538,13 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
    *   = how long the shape is held; separatePoints = geometry's
    *   min-gap enforcement, used to push near-duplicate points apart.
    */
-  function buildShow(design: WhenWhereSkycDesign, options: WhenWhereSkycOptions): { show: WhenWhereShowJson; stats: WhenWhereSkycStats } {
-    var pts = design.points.map(function (p) {
-      return { x: p.x, y: p.y, c: p.c || '#ffffff', d: p.d || 0 };
-    });
+  function buildShow(design: WhenWhereSkycDesign, options: WhenWhereSkycOptions): { show: WhenWhereShowJson; stats: WhenWhereSkycStats; slides: WhenWhereSkycSlide[] } {
+    // The held moments, in order. A design without slides holds its
+    // single formation — the slide list has one entry and everything
+    // below behaves exactly as it did before slides existed.
+    var slideDefs: WhenWhereSkycSlideDesign[] = (design.slides && design.slides.length)
+      ? design.slides
+      : [{ name: design.name, label: design.name, points: design.points }];
     // Baked-in show effects, from the design's shape key: the
     // Starburst grows and shrinks, the Grand finale rotates. Designs
     // without a shape key (words, and callers that don't pass one)
@@ -534,62 +561,110 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
     // spin) — the yaw is applied after them.
     var yaws = !!options.rotate360;
     var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
-    var stats = nearestNeighbourStats(pts);
-    var scale = options.spacing / stats.median;
-    // Enforce a minimum gap of half the nominal spacing, in canvas px,
-    // so near-duplicates (the rings' 0px pair, the finale's 1px pair)
-    // cannot ship as two drones at one point. separatePoints mutates
-    // its input, so it runs on the copy above, never the live formation.
-    var minGapPx = stats.median / 2;
-    options.separatePoints(pts, minGapPx);
-    var after = nearestNeighbourStats(pts);
     var W = CANVAS_W;
     var H = CANVAS_H;
-    // Formation positions in the sky (the vertical plane). A design
-    // depth offset d (canvas px, positive toward the audience — the
-    // hearts' weave) maps to skyX = -d * scale; every other shape
-    // has d = 0 and sits at x = 0.
-    var formation = pts.map(function (p) {
-      return [
-        round3(-p.d * scale),
-        round3((W / 2 - p.x) * scale),
-        round3(options.altitude + (H / 2 - p.y) * scale),
-      ];
-    });
-    // The actual lowest and highest drone heights (above home level),
-    // from the mapped formation — what Skybrush Live reports as the
-    // height range, not the design canvas height. For an effect shape
-    // this is the SWEPT range over the hold, not the static pose: a
-    // rotating shape sweeps altitude +/- the farthest drone's radius
-    // from the formation centre, and a growing shape sweeps its static
-    // range scaled by up to 1.05 around the centre.
-    var heights = formation.map(function (p) { return p[2]; });
-    var staticMin = Math.min.apply(null, heights);
-    var staticMax = Math.max.apply(null, heights);
-    var minHeight: number;
-    var maxHeight: number;
-    if (rotates) {
-      var rMax = 0;
-      for (var ri = 0; ri < formation.length; ri++) {
-        var r = Math.hypot(formation[ri][1], formation[ri][2] - options.altitude);
-        if (r > rMax) rMax = r;
+    // Per slide: the separated points and their nearest-neighbour
+    // stats, before the shared scale is known. separatePoints mutates
+    // its input, so it runs on a copy, never the live formation.
+    var separated: { x: number; y: number; c: string; d: number }[][] = [];
+    var preStats: { min: number; median: number }[] = [];
+    var afterStats: { min: number; median: number }[] = [];
+    for (var si = 0; si < slideDefs.length; si++) {
+      var pts = slideDefs[si].points.map(function (p) {
+        return { x: p.x, y: p.y, c: p.c || '#ffffff', d: p.d || 0 };
+      });
+      var st = nearestNeighbourStats(pts);
+      preStats.push(st);
+      // Enforce a minimum gap of half the nominal spacing, in canvas
+      // px, so near-duplicates (the rings' 0px pair, the finale's 1px
+      // pair) cannot ship as two drones at one point.
+      options.separatePoints(pts, st.median / 2);
+      afterStats.push(nearestNeighbourStats(pts));
+      separated.push(pts);
+    }
+    // One scale for the whole show, from the tightest slide's median
+    // — the most conservative, so no slide flies closer than the
+    // nominal spacing. A single-slide show uses its own median, as
+    // before.
+    var minMedian = Math.min.apply(null, preStats.map(function (s) { return s.median; }));
+    var scale = options.spacing / minMedian;
+    // Map every slide to the sky (the vertical plane) with that
+    // scale. A design depth offset d (canvas px, positive toward the
+    // audience — the hearts' weave) maps to skyX = -d * scale; every
+    // other shape has d = 0 and sits at x = 0. The show's height
+    // range is the sweep across all slides: for an effect shape this
+    // is the SWEPT range over the hold, not the static pose.
+    var formations: number[][][] = [];
+    var colours: number[][][] = [];
+    var minHeight = Infinity;
+    var maxHeight = -Infinity;
+    for (var sj = 0; sj < slideDefs.length; sj++) {
+      var form = separated[sj].map(function (p) {
+        return [
+          round3(-p.d * scale),
+          round3((W / 2 - p.x) * scale),
+          round3(options.altitude + (H / 2 - p.y) * scale),
+        ];
+      });
+      formations.push(form);
+      colours.push(separated[sj].map(function (p) { return hexToRgb(p.c); }));
+      var heights = form.map(function (p) { return p[2]; });
+      var sMin = Math.min.apply(null, heights);
+      var sMax = Math.max.apply(null, heights);
+      if (rotates) {
+        var rMax = 0;
+        for (var ri = 0; ri < form.length; ri++) {
+          var r = Math.hypot(form[ri][1], form[ri][2] - options.altitude);
+          if (r > rMax) rMax = r;
+        }
+        sMin = options.altitude - rMax;
+        sMax = options.altitude + rMax;
+      } else if (sizePulses) {
+        sMin = options.altitude + (sMin - options.altitude) * (1 + SIZE_PULSE_MAX);
+        sMax = options.altitude + (sMax - options.altitude) * (1 + SIZE_PULSE_MAX);
       }
-      minHeight = round1(options.altitude - rMax);
-      maxHeight = round1(options.altitude + rMax);
-    } else if (sizePulses) {
-      minHeight = round1(options.altitude + (staticMin - options.altitude) * (1 + SIZE_PULSE_MAX));
-      maxHeight = round1(options.altitude + (staticMax - options.altitude) * (1 + SIZE_PULSE_MAX));
-    } else {
-      minHeight = round1(staticMin);
-      maxHeight = round1(staticMax);
+      if (sMin < minHeight) minHeight = sMin;
+      if (sMax > maxHeight) maxHeight = sMax;
+    }
+    minHeight = round1(minHeight);
+    maxHeight = round1(maxHeight);
+    // The fleet: the most drones any slide holds. A slide with fewer
+    // points parks its shortfall drones dark behind the picture for
+    // that slide (see completeSlide) — a short slide can never be
+    // rasterised up to the fleet, its strokes only hold so many
+    // drones 1.5m apart.
+    var fleet = 0;
+    for (var fi = 0; fi < formations.length; fi++) {
+      if (formations[fi].length > fleet) fleet = formations[fi].length;
+    }
+    // Complete a slide's formation to the fleet: the slide's own
+    // positions first, then dark parking spots behind the picture
+    // (40m back, at the centre altitude, 2m apart) for the shortfall.
+    // The parking line spans the slide's own width, or the room the
+    // parked drones need, whichever is wider.
+    function completeSlide(form: number[][], cols: number[][]): { positions: number[][]; colours: number[][] } {
+      var positions = form.slice();
+      var cs = cols.slice();
+      var short = fleet - form.length;
+      if (short > 0) {
+        var ys = form.map(function (p) { return p[1]; });
+        var yRange = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+        var span = Math.max(yRange, (short - 1) * SLIDE_PARK_SPACING_METRES);
+        for (var j = 0; j < short; j++) {
+          var y = short === 1 ? 0 : -span / 2 + (span * j) / (short - 1);
+          positions.push([SLIDE_PARK_X_METRES, round3(y), options.altitude]);
+          cs.push([0, 0, 0]);
+        }
+      }
+      return { positions: positions, colours: cs };
     }
     // Takeoff grid on the ground, its own spacing (independent of the
-    // formation). Falls back to the formation spacing when the caller
-    // does not pass one.
+    // formation spacing). Falls back to the formation spacing when the
+    // caller does not pass one.
     var takeoffSpacing = options.takeoffSpacing == null ? options.spacing : options.takeoffSpacing;
-    var grid = takeoffGrid(pts.length, takeoffSpacing);
-    var gridCols = Math.ceil(Math.sqrt(pts.length));
-    var gridRows = Math.ceil(pts.length / gridCols);
+    var grid = takeoffGrid(fleet, takeoffSpacing);
+    var gridCols = Math.ceil(Math.sqrt(fleet));
+    var gridRows = Math.ceil(fleet / gridCols);
     var gridWidth = round1((gridCols - 1) * takeoffSpacing);
     var gridDepth = round1((gridRows - 1) * takeoffSpacing);
     // Pair each formation drone to a grid slot: sort both by y, then
@@ -597,82 +672,151 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
     // take off from nearby grid slots and the straight-line takeoff
     // paths cross as little as possible. `slotOf[i]` is the grid slot
     // for formation drone i.
-    var formOrder = formation.map(function (_p, i) { return i; }).sort(function (a, b) {
-      return (formation[a][1] - formation[b][1]) || (formation[a][2] - formation[b][2]);
+    var first = completeSlide(formations[0], colours[0]);
+    var formOrder = first.positions.map(function (_p, i) { return i; }).sort(function (a, b) {
+      return (first.positions[a][1] - first.positions[b][1]) || (first.positions[a][2] - first.positions[b][2]);
     });
     var gridOrder = grid.map(function (_s, i) { return i; }).sort(function (a, b) {
       return (grid[a][1] - grid[b][1]) || (grid[a][0] - grid[b][0]);
     });
     var slotOf: number[][] = [];
     for (var k = 0; k < formOrder.length; k++) slotOf[formOrder[k]] = grid[gridOrder[k]];
+    // Per slide, each drone's position and colour, in drone order.
+    // Slide 0 is the completed first formation; each later slide
+    // pairs to the one before it by the same sort (positions sorted
+    // by y then z), so a drone flies to the nearest matching spot in
+    // the next picture — and a parked drone flies back in, or out to
+    // park, the same way.
+    var posOf: number[][][] = [first.positions];
+    var colOf: number[][][] = [first.colours];
+    var transits: number[] = [];
+    for (var s = 1; s < slideDefs.length; s++) {
+      var completed = completeSlide(formations[s], colours[s]);
+      var prevOrder = posOf[s - 1].map(function (_p, i) { return i; }).sort(function (a, b) {
+        return (posOf[s - 1][a][1] - posOf[s - 1][b][1]) || (posOf[s - 1][a][2] - posOf[s - 1][b][2]);
+      });
+      var nextOrder = completed.positions.map(function (_p, i) { return i; }).sort(function (a, b) {
+        return (completed.positions[a][1] - completed.positions[b][1]) || (completed.positions[a][2] - completed.positions[b][2]);
+      });
+      var nextPos: number[][] = [];
+      var nextCol: number[][] = [];
+      var maxDist = 0;
+      for (var r = 0; r < fleet; r++) {
+        var from = posOf[s - 1][prevOrder[r]];
+        var to = completed.positions[nextOrder[r]];
+        nextPos[prevOrder[r]] = to;
+        nextCol[prevOrder[r]] = completed.colours[nextOrder[r]];
+        var d = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+        if (d > maxDist) maxDist = d;
+      }
+      posOf.push(nextPos);
+      colOf.push(nextCol);
+      // The dark reconfigure: long enough for the slowest drone at
+      // 5 m/s, at least 5s, at most 30s.
+      var transit = Math.ceil(maxDist / SLIDE_TRANSIT_SPEED_MPS);
+      if (transit < SLIDE_TRANSIT_MIN_SECONDS) transit = SLIDE_TRANSIT_MIN_SECONDS;
+      if (transit > SLIDE_TRANSIT_MAX_SECONDS) transit = SLIDE_TRANSIT_MAX_SECONDS;
+      transits.push(transit);
+    }
+    // The timeline: 30s up, each slide held for holdSeconds, a dark
+    // transit between slides, 30s down.
     var takeoff = TAKEOFF_SECONDS;
     var land = LANDING_SECONDS;
-    var total = takeoff + options.holdSeconds + land;
-    var drones: WhenWhereShowDrone[] = pts.map(function (p, i) {
-      var pos = formation[i];
-      var slot = slotOf[i];
-      var rgb = hexToRgb(p.c);
-      // The hold: for the Grand finale the formation rotates, so the
-      // hold is a waypoint every second at the rotated position (one
-      // full turn per 30s); every other shape holds still on the two
-      // static hold points. The first and last hold points are the
-      // unrotated formation when the hold is a whole number of turns,
-      // so takeoff and landing stay straight lines from the design.
-      var holdPoints: [number, number[], number[]][] = [];
+    var total = takeoff + slideDefs.length * options.holdSeconds;
+    for (var ti = 0; ti < transits.length; ti++) total += transits[ti];
+    total += land;
+    // Each slide's hold window.
+    var slideWindows: { name: string; label: string; startSeconds: number; endSeconds: number }[] = [];
+    var cursor = takeoff;
+    for (var w = 0; w < slideDefs.length; w++) {
+      slideWindows.push({ name: slideDefs[w].name, label: slideDefs[w].label, startSeconds: cursor, endSeconds: cursor + options.holdSeconds });
+      cursor += options.holdSeconds;
+      if (w < transits.length) cursor += transits[w];
+    }
+    // The hold waypoints for one slide: for the Grand finale the
+    // formation rotates, so the hold is a waypoint every second at
+    // the rotated position (one full turn per 30s); every other shape
+    // holds still on the two static hold points. The first and last
+    // hold points are the unrotated formation when the hold is a
+    // whole number of turns, so takeoff and landing stay straight
+    // lines from the design. The shape effect runs first, the yaw
+    // after it; the yaw angle restarts at each slide's hold.
+    var holdPointsForSlide = function (start: number, pos: number[]): [number, number[], number[]][] {
+      var hpList: [number, number[], number[]][] = [];
       if (rotates || sizePulses || yaws) {
-        // Any time-varying effect needs a waypoint every second: the
-        // finale's in-plane spin, the star's size pulse, the 360 yaw,
-        // or any combination. The shape effect runs first, the yaw
-        // after it. The first and last hold points are the unrotated
-        // formation when the hold is a whole number of turns, so
-        // takeoff and landing stay straight lines from the design.
         for (var ht = 0; ht < options.holdSeconds; ht += 1) {
           var hp = pos;
           if (rotates) hp = rotateFormationPoint(hp, options.altitude, rotationAngle(ht));
           else if (sizePulses) hp = scaleFormationPoint(hp, options.altitude, sizePulseFactor(ht));
           if (yaws) hp = yawRotatePoint(hp, options.altitude, yawAngle(ht));
-          holdPoints.push([takeoff + ht, hp, []]);
+          hpList.push([start + ht, hp, []]);
         }
         var hpEnd = pos;
         if (rotates) hpEnd = rotateFormationPoint(hpEnd, options.altitude, rotationAngle(options.holdSeconds));
         else if (sizePulses) hpEnd = scaleFormationPoint(hpEnd, options.altitude, sizePulseFactor(options.holdSeconds));
         if (yaws) hpEnd = yawRotatePoint(hpEnd, options.altitude, yawAngle(options.holdSeconds));
-        holdPoints.push([takeoff + options.holdSeconds, hpEnd, []]);
+        hpList.push([start + options.holdSeconds, hpEnd, []]);
       } else {
-        holdPoints.push([takeoff, pos, []], [takeoff + options.holdSeconds, pos, []]);
+        hpList.push([start, pos, []], [start + options.holdSeconds, pos, []]);
       }
+      return hpList;
+    };
+    var drones: WhenWhereShowDrone[] = [];
+    for (var i = 0; i < fleet; i++) {
+      var slot = slotOf[i];
       // Dark during takeoff and landing, the formation colour only
-      // while the shape is held. The Starburst's size pulse is a change
-      // of size, so it lives in the trajectory, not here — but the
+      // while a slide is held — and dark again for the reconfigure
+      // between slides. The Starburst's size pulse is a change of
+      // size, so it lives in the trajectory, not here — but the
       // opt-in LIGHT pulse lives here, as a breathing light program:
-      // 1s steps at the pulse brightness, on any shape.
-      var holdSegments: { rgb: number[]; seconds: number }[] = [];
-      if (lightPulse) {
-        for (var pt = 0; pt < options.holdSeconds; pt++) {
-          var f = pulseFactor(pt, lightPulsePeriod);
-          holdSegments.push({
-            rgb: [Math.round(rgb[0] * f), Math.round(rgb[1] * f), Math.round(rgb[2] * f)],
-            seconds: 1,
-          });
+      // 1s steps at the pulse brightness, on any shape. Adjacent
+      // segments of the same colour merge, so a drone parked for a
+      // whole slide reads as one long dark segment, not three.
+      var lightSegments: { rgb: number[]; seconds: number }[] = [];
+      var pushLight = function (rgb: number[], seconds: number): void {
+        var last = lightSegments[lightSegments.length - 1];
+        if (last && last.rgb[0] === rgb[0] && last.rgb[1] === rgb[1] && last.rgb[2] === rgb[2]) {
+          last.seconds += seconds;
+        } else {
+          lightSegments.push({ rgb: rgb.slice(), seconds: seconds });
         }
-      } else {
-        holdSegments.push({ rgb: rgb, seconds: options.holdSeconds });
-      }
-      var lights = encodeLightProgramSegments(
-        [{ rgb: [0, 0, 0], seconds: takeoff }]
-          .concat(holdSegments)
-          .concat([{ rgb: [0, 0, 0], seconds: land }])
-      );
-      var name = 'drone-' + String(i + 1).padStart(String(pts.length).length, '0');
-      // The trajectory points, typed as tuples: the first and last
-      // are the ground slot, the middle are the hold waypoints. Built
-      // by push (not one concat chain) so the tuple type flows into
-      // each literal — a concat chain widens them to (number |
-      // number[])[] and the assignment fails.
+      };
+      pushLight([0, 0, 0], takeoff);
       var trajectoryPoints: [number, number[], number[]][] = [[0, slot, []]];
-      trajectoryPoints = trajectoryPoints.concat(holdPoints);
+      for (var s2 = 0; s2 < slideDefs.length; s2++) {
+        var win = slideWindows[s2];
+        var slidePos = posOf[s2][i];
+        var slideRgb = colOf[s2][i];
+        trajectoryPoints = trajectoryPoints.concat(holdPointsForSlide(win.startSeconds, slidePos));
+        if (lightPulse) {
+          for (var pt = 0; pt < options.holdSeconds; pt++) {
+            var f = pulseFactor(pt, lightPulsePeriod);
+            pushLight([Math.round(slideRgb[0] * f), Math.round(slideRgb[1] * f), Math.round(slideRgb[2] * f)], 1);
+          }
+        } else {
+          pushLight(slideRgb, options.holdSeconds);
+        }
+        if (s2 < transits.length) {
+          var transitSeconds = transits[s2];
+          var fromPos = slidePos;
+          var toPos = posOf[s2 + 1][i];
+          for (var tj = 1; tj < transitSeconds; tj++) {
+            var f2 = tj / transitSeconds;
+            trajectoryPoints.push([win.endSeconds + tj, [
+              round3(fromPos[0] + (toPos[0] - fromPos[0]) * f2),
+              round3(fromPos[1] + (toPos[1] - fromPos[1]) * f2),
+              round3(fromPos[2] + (toPos[2] - fromPos[2]) * f2),
+            ], []]);
+          }
+          pushLight([0, 0, 0], transitSeconds);
+        }
+      }
       trajectoryPoints.push([total, slot, []]);
-      return {
+      // Dark for the landing, as for the takeoff.
+      pushLight([0, 0, 0], land);
+      var lights = encodeLightProgramSegments(lightSegments);
+      var name = 'drone-' + String(i + 1).padStart(String(fleet).length, '0');
+      drones.push({
         settings: {
           name: name,
           trajectory: {
@@ -684,8 +828,8 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
           lights: { version: 1, data: base64(lights) },
           home: slot,
         },
-      };
-    });
+      });
+    }
     var show: WhenWhereShowJson = {
       version: 1,
       environment: { type: 'outdoor' },
@@ -693,13 +837,13 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
         title: options.title || ('When&Where — ' + design.name),
         segments: {
           takeoff: [0, takeoff],
-          show: [takeoff, takeoff + options.holdSeconds],
-          landing: [takeoff + options.holdSeconds, total],
+          show: [takeoff, total - land],
+          landing: [total - land, total],
         },
       },
       settings: {
         validation: {
-          minDistance: round3((stats.median / 2) * scale),
+          minDistance: round3((minMedian / 2) * scale),
           // Altitude ceiling in force (rules.js: FAA Part 107, or a
           // venue override). No drone may fly above this.
           maxAltitude: rulesMaxAltitude(),
@@ -718,9 +862,9 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
         scale: round3(scale),
         width: round3(W * scale),
         height: round3(H * scale),
-        minSpacing: round3(after.min * scale),
-        medianSpacing: round3(after.median * scale),
-        drones: pts.length,
+        minSpacing: round3(Math.min.apply(null, afterStats.map(function (a) { return a.min; })) * scale),
+        medianSpacing: round3(Math.min.apply(null, afterStats.map(function (a) { return a.median; })) * scale),
+        drones: fleet,
         totalSeconds: total,
         gridCols: gridCols,
         gridRows: gridRows,
@@ -730,6 +874,15 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
         gridWidth: gridWidth,
         gridDepth: gridDepth,
       },
+      slides: slideWindows.map(function (win, s3) {
+        return {
+          name: win.name,
+          label: win.label,
+          startSeconds: win.startSeconds,
+          endSeconds: win.endSeconds,
+          colours: colOf[s3].map(function (c) { return c.slice(); }),
+        };
+      }),
     };
   }
 
@@ -761,11 +914,8 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
   function exportCsv(design: WhenWhereSkycDesign, options: WhenWhereSkycOptions): { bytes: Uint8Array<ArrayBuffer>; filename: string; stats: WhenWhereSkycStats } {
     var built = buildShow(design, options);
     var total = built.stats.totalSeconds;
-    var holdStart = TAKEOFF_SECONDS;
-    var holdEnd = TAKEOFF_SECONDS + options.holdSeconds;
     var files = built.show.swarm.drones.map(function (drone, i) {
       var traj = drone.settings.trajectory.points;
-      var rgb = hexToRgb((design.points[i] && design.points[i].c) || '#ffffff');
       var lines = ['Time_msec,x_m,y_m,z_m,R,G,B'];
       var lightPulse = !!options.lightPulse;
       var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
@@ -775,11 +925,19 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
         // carries it), it does not change their colour. The opt-in
         // LIGHT pulse does: the colour is the pulse brightness at this
         // second (1s steps, so the 1s sampling captures every step
-        // exactly, as the light program does).
+        // exactly, as the light program does). The colour is the
+        // slide's colour for this drone at this second — black during
+        // takeoff, landing and the dark reconfigures between slides,
+        // and for a drone parked for a slide.
         var color = [0, 0, 0];
-        if (t >= holdStart && t < holdEnd) {
-          var f = lightPulse ? pulseFactor(t - holdStart, lightPulsePeriod) : 1;
-          color = [Math.round(rgb[0] * f), Math.round(rgb[1] * f), Math.round(rgb[2] * f)];
+        for (var s = 0; s < built.slides.length; s++) {
+          var win = built.slides[s];
+          if (t >= win.startSeconds && t < win.endSeconds) {
+            var rgb = win.colours[i];
+            var f = lightPulse ? pulseFactor(t - win.startSeconds, lightPulsePeriod) : 1;
+            color = [Math.round(rgb[0] * f), Math.round(rgb[1] * f), Math.round(rgb[2] * f)];
+            break;
+          }
         }
         lines.push((t * 1000) + ',' + round3(pos[0]) + ',' + round3(pos[1]) + ',' + round3(pos[2]) + ',' + color[0] + ',' + color[1] + ',' + color[2]);
       }

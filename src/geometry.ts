@@ -567,6 +567,21 @@ var WhenWhereGeometry = (function () {
       });
       return slides.slice(0, MAX_SLIDES);
     }
+    /**
+     * Splits a word message into its slides and rasterises each one
+     * at its natural count (wordPointsDetailed's budget). Slides may
+     * differ in count — a short slide holds fewer drones than a long
+     * one — and the exporter parks the shortfall drones dark behind
+     * the picture for that slide, so the fleet stays one size.
+     */
+    function wordShow(text: string): { slides: WordShowSlide[] } {
+      var texts = splitSlides(text);
+      return {
+        slides: texts.map(function (t) {
+          return { text: t, points: wordPointsDetailed(t).points };
+        }),
+      };
+    }
     return {
       heartPair: heartPair, ringsPts: ringsPts, glassPts: glassPts,
       starPts: starPts, finalePts: finalePts, wordPoints: wordPoints,
@@ -575,6 +590,7 @@ var WhenWhereGeometry = (function () {
       thinUniform: thinUniform, skeletonize: skeletonize,
       allocateCounts: allocateCounts, separatePoints: separatePoints,
       glyphSkeleton: glyphSkeleton, splitSlides: splitSlides,
+      wordShow: wordShow,
       tuning: TUNING
     };
   }

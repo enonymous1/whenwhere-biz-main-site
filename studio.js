@@ -42,7 +42,8 @@ if (!CFG)
     // file). Bind it to this canvas and alias the functions the page
     // uses directly, so the rest of this file reads exactly as before.
     var GEO = WhenWhereGeometry.create(W, H, PALETTES);
-    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, wordPoints = GEO.wordPoints, splitSlides = GEO.splitSlides;
+    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, wordPoints = GEO.wordPoints, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
+    var TUNING = GEO.tuning;
     var SHAPES = {
         heart: { name: 'Interlocking hearts', points: heartPair },
         rings: { name: 'Wedding rings', points: ringsPts },
@@ -349,24 +350,59 @@ if (!CFG)
             return;
         // The shape key, so the 3D preview can rebuild the formation
         // at a different drone count (the count slider). Words have
-        // no shape key, so the slider stays hidden for them.
+        // no shape key, so the slider stays hidden for them — but a
+        // word design carries ALL its slides, so the preview flies
+        // every moment, and the word settings, so its own text input
+        // rasterises the same way (the studio's word always uses the
+        // Marcellus default).
         var shapeBtn = document.querySelector('.shape-btn.active');
         var shape = shapeBtn ? shapeBtn.getAttribute('data-shape') : null;
         var design = { name: currentName, points: pts };
-        if (shape && shape !== 'word')
+        var payload = {
+            design: design,
+            options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30 },
+        };
+        var wordBtn = document.getElementById('wordBtn');
+        if (wordBtn && wordBtn.classList.contains('active') && wordSlides.length) {
+            var shown = wordShow((wordInput.value || '').toUpperCase());
+            var slides = shown.slides.map(function (slide, i) {
+                var sname = '“' + slide.text + '” — your words in the sky';
+                if (shown.slides.length > 1)
+                    sname += ' (' + (i + 1) + ' of ' + shown.slides.length + ')';
+                return {
+                    name: sname,
+                    label: slide.text,
+                    points: slide.points.map(function (p, idx) {
+                        return { x: p.x, y: p.y, c: PALETTES.word[idx % PALETTES.word.length] };
+                    }),
+                };
+            });
+            if (slides.length) {
+                design.name = slides.length > 1
+                    ? '“' + wordSlides.join('” then “') + '” — your words in the sky (' + wordSlides.length + ' moments)'
+                    : '“' + wordSlides[0] + '” — your words in the sky';
+                design.points = slides[0].points;
+                design.slides = slides;
+                payload.word = {
+                    text: (wordInput.value || '').toUpperCase(),
+                    css2: 'family=Marcellus', font: TUNING.font, weight: TUNING.weight,
+                    size: TUNING.size, perGlyph: TUNING.perGlyph, minGap: TUNING.minGap,
+                    sampleStep: TUNING.sampleStep, threshold: TUNING.threshold,
+                };
+            }
+        }
+        else if (shape && shape !== 'word') {
             design.shape = shape;
+        }
         try {
-            localStorage.setItem('wwPreview3D', JSON.stringify({
-                design: design,
-                options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30 },
-            }));
+            localStorage.setItem('wwPreview3D', JSON.stringify(payload));
         }
         catch (e) { /* storage blocked — the preview falls back to its demo */ }
         window.open('preview-3d.html', '_blank');
     });
     // Exposed for tests: the pure geometry, without the DOM.
     window.WHENWHERE = window.WHENWHERE || {};
-    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides };
+    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
     window.WHENWHERE.tuning = GEO.tuning;
 })();
 /* ============ Package shortcuts ============ */

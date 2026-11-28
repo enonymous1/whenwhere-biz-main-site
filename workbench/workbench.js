@@ -31,7 +31,7 @@ if (!RULES) {
     // The formation geometry, bound to this canvas (900x732, the same
     // dimensions as the drone page, so a design here is the design there).
     var GEO = WhenWhereGeometry.create(W, H, PALETTES);
-    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides;
+    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
     var TUNING = GEO.tuning;
     var SHAPES = {
         heart: { name: 'Interlocking hearts', points: heartPair },
@@ -544,6 +544,56 @@ if (!RULES) {
             design.shape = shape;
         return design;
     }
+    // The multi-slide word design, rasterised fresh from the input so
+    // the export matches the current word settings (font, size,
+    // per-letter target, gap) — or null when no word is active. Each
+    // slide's points are coloured the way setFormation colours the
+    // on-screen slide (palette override wins, else the word palette,
+    // cycling by index). Cached by the text + every setting that feeds
+    // the rasteriser, so the export buttons and the stats line share
+    // one rasterisation per change.
+    var wordDesignCache = null;
+    function currentWordDesign() {
+        var wordBtn = document.getElementById('wordBtn');
+        if (!wordBtn || !wordBtn.classList.contains('active') || !wordSlides.length)
+            return null;
+        var text = (wordInput.value || '').toUpperCase();
+        var key = [text, fontIdx, TUNING.size, TUNING.perGlyph, TUNING.minGap, TUNING.sampleStep, TUNING.threshold, paletteOverride ? paletteOverride.join(',') : 'default'].join('|');
+        if (wordDesignCache && wordDesignCache.key === key)
+            return wordDesignCache.design;
+        var shown = wordShow(text);
+        if (!shown.slides.length)
+            return null;
+        var palette = paletteOverride || PALETTES.word;
+        var slides = shown.slides.map(function (slide, i) {
+            var name = '“' + slide.text + '” — your words in the sky';
+            if (shown.slides.length > 1)
+                name += ' (' + (i + 1) + ' of ' + shown.slides.length + ')';
+            return {
+                name: name,
+                label: slide.text,
+                points: slide.points.map(function (p, idx) {
+                    return { x: p.x, y: p.y, c: palette[idx % palette.length] };
+                }),
+            };
+        });
+        var name = shown.slides.length > 1
+            ? '“' + wordSlides.join('” then “') + '” — your words in the sky (' + wordSlides.length + ' moments)'
+            : '“' + wordSlides[0] + '” — your words in the sky';
+        var design = { name: name, points: slides[0].points, slides: slides };
+        wordDesignCache = { key: key, design: design };
+        return design;
+    }
+    /**
+     * The design the exporters and the 3D preview get: for a word, all
+     * its slides; for a shape, the formation on screen.
+     */
+    function currentExportDesign() {
+        var word = currentWordDesign();
+        if (word)
+            return word;
+        return currentDesign(currentDesignPoints());
+    }
     /**
      * Reads the export settings from the sliders.
      */
@@ -573,8 +623,24 @@ if (!RULES) {
             return;
         }
         var opts = exportOptions();
-        var s = WhenWhereSkyc.buildShow(currentDesign(pts), opts).stats;
-        var statsText = s.drones + ' drones · ' + s.width + 'm wide · ' + s.height + 'm tall · ' + s.minHeight + '–' + s.maxHeight + 'm above ground · ' + s.gridWidth + 'm × ' + s.gridDepth + 'm takeoff grid · closest pair ' + s.minSpacing + 'm · typical spacing ' + s.medianSpacing + 'm · ' + s.totalSeconds + 's total (30s up · ' + Number(holdRange.value) + 's hold · 30s down)';
+        var built = WhenWhereSkyc.buildShow(currentExportDesign(), opts);
+        var s = built.stats;
+        // The timing breakdown: a single formation holds once; a
+        // multi-slide word holds each moment, going dark between them.
+        var timing;
+        if (built.slides.length > 1) {
+            var bits = [];
+            for (var si = 0; si < built.slides.length; si++) {
+                if (si > 0)
+                    bits.push((built.slides[si].startSeconds - built.slides[si - 1].endSeconds) + 's dark move');
+                bits.push(Number(holdRange.value) + 's ' + built.slides[si].label);
+            }
+            timing = s.totalSeconds + 's total (30s up · ' + bits.join(' · ') + ' · 30s down)';
+        }
+        else {
+            timing = s.totalSeconds + 's total (30s up · ' + Number(holdRange.value) + 's hold · 30s down)';
+        }
+        var statsText = s.drones + ' drones · ' + s.width + 'm wide · ' + s.height + 'm tall · ' + s.minHeight + '–' + s.maxHeight + 'm above ground · ' + s.gridWidth + 'm × ' + s.gridDepth + 'm takeoff grid · closest pair ' + s.minSpacing + 'm · typical spacing ' + s.medianSpacing + 'm · ' + timing;
         if (s.maxHeight > RULES.maxAltitudeMeters)
             statsText += ' · ⚠ highest drone above the ' + RULES.maxAltitudeMeters + 'm ceiling';
         if (s.minHeight < 0)
@@ -645,7 +711,7 @@ if (!RULES) {
             exportNote.textContent = 'Exports are blocked — the lowest drone is below ground. Raise the centre altitude (or lower the drone count) first.';
             return;
         }
-        var out = WhenWhereSkyc.exportSkyc(currentDesign(pts), exportOptions());
+        var out = WhenWhereSkyc.exportSkyc(currentExportDesign(), exportOptions());
         downloadBytes(out.bytes, out.filename);
         exportNote.textContent = 'Exported ' + out.filename + ' — ' + out.stats.drones + ' drones, ' + out.stats.width + 'm wide at ' + Number(altitudeRange.value) + 'm, ' + out.stats.totalSeconds + 's total (30s takeoff from a ' + out.stats.gridCols + '×' + out.stats.gridRows + ' ground grid, ' + out.stats.gridWidth + 'm × ' + out.stats.gridDepth + 'm, ' + Number(holdRange.value) + 's hold, 30s landing).';
     });
@@ -657,7 +723,7 @@ if (!RULES) {
             exportNote.textContent = 'Exports are blocked — the lowest drone is below ground. Raise the centre altitude (or lower the drone count) first.';
             return;
         }
-        var out = WhenWhereSkyc.exportCsv(currentDesign(pts), exportOptions());
+        var out = WhenWhereSkyc.exportCsv(currentExportDesign(), exportOptions());
         downloadBytes(out.bytes, out.filename);
         exportNote.textContent = 'Exported ' + out.filename + ' — one CSV per drone (' + out.stats.drones + ' files), Time,x,y,z,R,G,B every second, ' + out.stats.totalSeconds + 's total.';
     });
@@ -674,7 +740,7 @@ if (!RULES) {
             exportNote.textContent = 'Enter the venue latitude and longitude above to export to Google Earth.';
             return;
         }
-        var out = WhenWhereSkyc.exportKmz(currentDesign(pts), exportOptions(), venue);
+        var out = WhenWhereSkyc.exportKmz(currentExportDesign(), exportOptions(), venue);
         downloadBytes(out.bytes, out.filename);
         exportNote.textContent = 'Exported ' + out.filename + ' — ' + out.stats.drones + ' flight paths at ' + venue.latitude + ', ' + venue.longitude + ', front facing ' + venue.orientationDegrees + '° from North. Open it in Google Earth to check clearances and sightlines.';
     });
@@ -690,10 +756,23 @@ if (!RULES) {
         // The shape key (via currentDesign), so the 3D preview can rebuild
         // the formation at a different drone count (the count slider) and
         // so the baked-in effects travel with the design. Words have no
-        // shape key, so the slider stays hidden.
-        var design = currentDesign(pts);
+        // shape key, so the slider stays hidden — but a word design carries
+        // ALL its slides, so the preview flies every moment, and the word
+        // settings, so its own text input rasterises the same way.
+        var design = currentExportDesign();
+        var payload = { design: design, options: exportOptions() };
+        var wordBtn = document.getElementById('wordBtn');
+        if (wordBtn && wordBtn.classList.contains('active') && wordSlides.length) {
+            var f = FONTS[fontIdx];
+            payload.word = {
+                text: (wordInput.value || '').toUpperCase(),
+                css2: f.css2, font: f.stack, weight: f.weight,
+                size: TUNING.size, perGlyph: TUNING.perGlyph, minGap: TUNING.minGap,
+                sampleStep: TUNING.sampleStep, threshold: TUNING.threshold,
+            };
+        }
         try {
-            localStorage.setItem('wwPreview3D', JSON.stringify({ design: design, options: exportOptions() }));
+            localStorage.setItem('wwPreview3D', JSON.stringify(payload));
         }
         catch (e) { /* storage blocked — the preview falls back to its demo */ }
         window.open('../preview-3d.html', '_blank');
@@ -701,14 +780,16 @@ if (!RULES) {
     // Exposed for tests: the pure geometry, without the DOM, plus the
     // workbench's current design state.
     window.WHENWHERE = window.WHENWHERE || {};
-    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides };
+    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
     window.WHENWHERE.tuning = GEO.tuning;
     window.WHENWHERE.workbench = {
         get currentName() { return currentName; },
         get wordSlides() { return wordSlides.slice(); },
         get droneCount() { return drones.length; },
         get paletteOverride() { return paletteOverride; },
-        get points() { return currentDesignPoints(); }
+        get points() { return currentDesignPoints(); },
+        /** The design the exporters get: all slides for a word, the on-screen formation for a shape. */
+        get exportDesign() { return currentExportDesign(); }
     };
     // On load: hearts, like the drone page.
     setFormation(SHAPES.heart.points(FLEET.heart), SHAPES.heart.name, PALETTES.heart);

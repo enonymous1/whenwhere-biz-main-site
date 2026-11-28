@@ -4,6 +4,31 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Word shows fly their moments in the 3D preview — 2026-11-28 (no version bump)
+
+- 2026-11-28 — A word message split with `+` used to reach the 3D
+  preview as only its first moment: the workbench sent slide 1's
+  points and nothing else, and the "(1 of 2)" in the preview title was
+  just text baked into the design name. The whole show now flies: the
+  drones hold the first moment, go dark, reconfigure to the next one
+  and light up again — one fleet, no landing, no replacement set. A
+  short moment's spare drones park dark behind the picture (x = +40m)
+  until the next moment needs them, so the fleet is the biggest
+  moment's count. The move between moments takes
+  `clamp(ceil(longest paired move / 5 m/s), 5, 30)` seconds — 7s for
+  HAPPY → BIRTHDAY (100 + 100 drones, 127s total), 10s for
+  LOVE → YOU (100 + 75, 130s total). The preview's Show picker has a
+  "Your words" entry, a word box ("Show my words") types a new message
+  straight into the preview, and the title names the moment on screen
+  (the whole message during takeoff, a dark move and landing). The
+  .skyc, CSV and KMZ exports carry the same schedule — a 2-moment
+  word is one show with a dark transit in the middle, and the
+  single-moment exports are unchanged (same segments, same trajectory
+  points, verified against the hearts export). The preview page
+  allows Google Fonts (style + font sources) so the word face can
+  load there, matching the main page. Geometry tests are 68 assertions
+  (was 61): the new `wordShow` checks.
+
 ## Finale spokes spread evenly — 2026-11-28 (no version bump)
 
 - 2026-11-28 — At the 180-drone fleet size the Grand finale's 90 spoke

@@ -288,6 +288,33 @@ const ASSERTIONS = `(() => {
     g.splitSlides('A + B + C + D + E + F + G + H').length === 6,
     g.splitSlides('A + B + C + D + E + F + G + H').length + ' slides');
 
+  // wordShow: the whole multi-moment word show — { slides: [...] },
+  // one entry per slide, each rasterized at its natural count (no
+  // count matching; the exporter parks a short slide's spare drones
+  // behind the picture).
+  const happyBirthday = g.wordShow('HAPPY BIRTHDAY').slides;
+  check("wordShow('HAPPY BIRTHDAY') returns two slides, HAPPY then BIRTHDAY",
+    happyBirthday.length === 2 && happyBirthday[0].text === 'HAPPY' && happyBirthday[1].text === 'BIRTHDAY',
+    JSON.stringify(happyBirthday.map((s) => s.text)));
+  check("wordShow('HAPPY BIRTHDAY') gives both slides 100 drones",
+    happyBirthday[0].points.length === 100 && happyBirthday[1].points.length === 100,
+    happyBirthday.map((s) => s.points.length).join(' + '));
+  const loveYou = g.wordShow('LOVE + YOU').slides;
+  check("wordShow('LOVE + YOU') keeps the short slide short — 100 + 75, not re-rasterized",
+    loveYou.length === 2 && loveYou[0].points.length === 100 && loveYou[1].points.length === 75,
+    loveYou.map((s) => s.points.length).join(' + '));
+  check("wordShow('LOVE') is a single slide with 100 drones",
+    g.wordShow('LOVE').slides.length === 1 && g.wordShow('LOVE').slides[0].points.length === 100,
+    g.wordShow('LOVE').slides.length + ' slide(s)');
+  check("wordShow('') is empty",
+    g.wordShow('').slides.length === 0 && g.wordShow('   ').slides.length === 0,
+    g.wordShow('').slides.length + ' slide(s)');
+  check("wordShow('HI + CONGRATULATIONS') shows the count mismatch — 50 + 100",
+    g.wordShow('HI + CONGRATULATIONS').slides[0].points.length === 50 && g.wordShow('HI + CONGRATULATIONS').slides[1].points.length === 100,
+    g.wordShow('HI + CONGRATULATIONS').slides.map((s) => s.points.length).join(' + '));
+  check("wordShow('HAPPY BIRTHDAY') keeps both slides inside the canvas",
+    happyBirthday.every((s) => inCanvas(s.points)), 'all inside');
+
   // skeletonize: Zhang-Suen thinning — a solid block collapses to its
   // center, a bar to its middle line. wordPoints relies on this to put
   // the drones on the stroke centerline, one wide.

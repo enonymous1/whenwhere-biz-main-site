@@ -170,6 +170,12 @@ interface ContentItem {
   alt: string;
 }
 
+/** One slide of a word show, rasterised: the slide's text and its points (no colours — the caller colours them from its palette). */
+interface WordShowSlide {
+  readonly text: string;
+  readonly points: Point[];
+}
+
 /** The pure geometry the page exposes for tests and the Readability Lab (window.WHENWHERE.geometry). */
 interface WhenWhereGeometry {
   resample: (pts: Point[], n: number) => Point[];
@@ -184,6 +190,8 @@ interface WhenWhereGeometry {
   separatePoints: (pts: Point[], minDist: number) => Point[];
   glyphSkeleton: (ch: string, size: number) => Glyph;
   splitSlides: (text: string) => string[];
+  /** Splits a word message into its slides and rasterises each one at its natural count. Slides may differ in count — the exporter parks the shortfall drones dark. */
+  wordShow: (text: string) => { slides: WordShowSlide[] };
 }
 
 /** The namespace the page exposes (window.WHENWHERE). */
@@ -221,12 +229,18 @@ interface WhenWherePreview3d {
   readonly bufferRadius: number;
   /** The formation's shape key ('heart' | 'rings' | 'glass' | 'star' | 'finale'), or null for words and old saves. */
   readonly shape: string | null;
+  /** The slide on screen at the current time (its display name), or '' during takeoff, a dark reconfigure, or landing. */
+  readonly currentSlide: string;
+  /** The held moments' short labels, in order (one entry for a single formation). */
+  readonly slideLabels: string[];
   /** The warning text (bottom below ground, or top above the FAA ceiling), or '' when the show clears both. */
   readonly warning: string;
   /** Whether the opt-in light pulse is on (the lights breathe during the hold). */
   readonly lightPulse: boolean;
   /** Whether the opt-in 360° rotation is on (the formation yaws one full turn during the hold). */
   readonly rotate360: boolean;
+  /** Fly a typed word message: splits it into moments and rebuilds the show (the word box's button does this). */
+  setWords(text: string): void;
   setTime(v: number): void;
   setPlaying(p: boolean): void;
   /** Rebuild the show at a different drone count (40–240, snapped to 10). No-op for words. */
@@ -259,6 +273,8 @@ interface WhenWhereWorkbench {
   readonly paletteOverride: string[] | null;
   /** The formation on screen as design points (targets + colours). */
   readonly points: Point[];
+  /** The design the exporters get: all slides for a word, the on-screen formation for a shape. */
+  readonly exportDesign: WhenWhereSkycDesign;
 }
 
 /** The numbers a .skyc export reports back (workbench/skyc.ts). */
@@ -294,6 +310,32 @@ interface WhenWhereSkycDesign {
    * (words) hold still.
    */
   readonly shape?: string;
+  /**
+   * The held moments of a multi-slide word show, in order. When
+   * present, this is the show: `points` is the first slide's points
+   * (kept so callers that only read one formation still work) and
+   * the drones fly each slide in turn, going dark to reconfigure
+   * between them. Slides may have fewer points than the fleet —
+   * the shortfall drones park dark behind the picture for that
+   * slide. A design without slides holds its single formation.
+   */
+  readonly slides?: WhenWhereSkycSlideDesign[];
+}
+
+/** One moment of a multi-slide word show, as the exporter takes it: the slide's display name, its short label for the stats line, and its rasterised points (colours ride on the points, as in the design). */
+interface WhenWhereSkycSlideDesign {
+  readonly name: string;
+  readonly label: string;
+  readonly points: Point[];
+}
+
+/** One held moment of the built show: the slide's display name and short label, its hold window in seconds, and each drone's sRGB colour during it, in drone order. A drone parked for this slide (its slide has fewer points than the fleet) reads [0, 0, 0] — dark. */
+interface WhenWhereSkycSlide {
+  readonly name: string;
+  readonly label: string;
+  readonly startSeconds: number;
+  readonly endSeconds: number;
+  readonly colours: number[][];
 }
 
 /** The export settings (workbench/skyc.ts). */
@@ -318,6 +360,19 @@ type MutableSkycOptions = { -readonly [K in keyof WhenWhereSkycOptions]: WhenWhe
 
 /** A mutable working copy of a design: the studio and workbench attach the shape key after building the {name, points} pair, and the preview does the same when rebuilding. */
 type MutableSkycDesign = { -readonly [K in keyof WhenWhereSkycDesign]: WhenWhereSkycDesign[K] };
+
+/** The word settings the workbench/studio send the 3D preview with a word design, so the preview's own text input rasterises the same way: the full text, the font to load (Google Fonts css2 fragment + stack + weight), and the TUNING values. */
+interface WhenWhereWordSettings {
+  readonly text: string;
+  readonly css2: string;
+  readonly font: string;
+  readonly weight: number;
+  readonly size: number;
+  readonly perGlyph: number;
+  readonly minGap: number;
+  readonly sampleStep: number;
+  readonly threshold: number;
+}
 
 /** A venue for the Google Earth export (workbench/skyc.ts). */
 interface WhenWhereKmzVenue {
@@ -383,7 +438,7 @@ interface WhenWhereSkycModule {
   buildShow(
     design: WhenWhereSkycDesign,
     options: WhenWhereSkycOptions
-  ): { show: WhenWhereShowJson; stats: WhenWhereSkycStats };
+  ): { show: WhenWhereShowJson; stats: WhenWhereSkycStats; slides: WhenWhereSkycSlide[] };
   exportSkyc(
     design: WhenWhereSkycDesign,
     options: WhenWhereSkycOptions

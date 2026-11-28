@@ -317,6 +317,44 @@ const ASSERTIONS = `(() => {
   check('finalePts(120) returns 120 points', fin120.length === 120, fin120.length);
   check('finalePts points stay inside the canvas', inCanvas(fin240) && inCanvas(fin120), 'all inside');
 
+  // finalePts: the spare ray drones are spread evenly around the
+  // wheel — the long spokes alternate with the short ones. At 180 the
+  // 6 spares used to go to the first six spokes, so the top-right
+  // half of the wheel came out a step longer than the bottom-left.
+  // A ray point sits exactly on its spoke (angle k*30-90deg) at radius
+  // 95 + 22j; ring points never match a ray radius (the 118px mid ring
+  // sits 1px off the 117px ray radius), so angle + radius isolates
+  // the spokes.
+  const fin180 = g.finalePts(180);
+  const rayCount = (pts, k) => {
+    const want = (k * 30 - 90) * Math.PI / 180;
+    let n = 0, maxR = 0;
+    for (const p of pts) {
+      const dx = p.x - 450, dy = p.y - 366;
+      const r = Math.hypot(dx, dy);
+      let a = Math.atan2(dy, dx) - want;
+      while (a > Math.PI) a -= 2 * Math.PI;
+      while (a < -Math.PI) a += 2 * Math.PI;
+      if (Math.abs(a) > 0.0002) continue;
+      const j = Math.round((r - 95) / 22);
+      if (j < 0 || j > 11 || Math.abs(r - (95 + 22 * j)) > 0.5) continue;
+      n++;
+      if (r > maxR) maxR = r;
+    }
+    return { n: n, maxR: maxR };
+  };
+  const counts180 = Array.from({ length: 12 }, (_, k) => rayCount(fin180, k));
+  check('finalePts(180): long spokes alternate with short ones (8,7,8,7…)',
+    counts180.every((c, k) => c.n === (k % 2 === 0 ? 8 : 7)),
+    counts180.map((c) => c.n).join(','));
+  check('finalePts(180): even spokes reach 249px, odd spokes 227px',
+    counts180.every((c, k) => Math.abs(c.maxR - (k % 2 === 0 ? 249 : 227)) < 0.01),
+    counts180.map((c) => c.maxR).join(','));
+  const counts240 = Array.from({ length: 12 }, (_, k) => rayCount(fin240, k));
+  check('finalePts(240): all 12 spokes have 10 drones',
+    counts240.every((c) => c.n === 10),
+    counts240.map((c) => c.n).join(','));
+
   return results;
 })()`;
 

@@ -232,7 +232,11 @@ var WhenWhereGeometry = (function () {
       // mid 41, core 7). The old split (95 + 65 + 8 + 72) put 120
       // drones on the two rings and only 54 on the rays, 4-5 per ray,
       // so it read as a ship's steering wheel. The remainder goes to
-      // the rays so the total is exactly n.
+      // the rays so the total is exactly n — spread evenly around the
+      // wheel, so the long spokes alternate with the short ones
+      // instead of all landing on one half (at 180 drones the 6
+      // spares used to go to the first six spokes, and the top-right
+      // half of the wheel came out a step longer than the bottom-left).
       var outer = Math.round(n * 72 / 240), mid = Math.round(n * 41 / 240), core = Math.round(n * 7 / 240);
       var rays = n - outer - mid - core;
       var pts = circlePts(cx, cy, 175, outer).concat(circlePts(cx, cy, 118, mid));
@@ -240,7 +244,7 @@ var WhenWhereGeometry = (function () {
       var perRay = Math.floor(rays / 12), extra = rays - perRay * 12;
       for (var k = 0; k < 12; k++) {
         var a = k*Math.PI/6 - Math.PI/2;
-        var count = perRay + (k < extra ? 1 : 0);
+        var count = perRay + ((k * extra) % 12 < extra ? 1 : 0);
         for (var j = 0; j < count; j++) {
           var r = 95 + j*22;
           pts.push({ x: cx+Math.cos(a)*r, y: cy+Math.sin(a)*r });

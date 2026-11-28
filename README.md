@@ -657,7 +657,7 @@ whenwhere-drone-light-shows/
 ├── tests/
 │   ├── smoke.mjs               # CDP smoke test: formation counts, labels, JS errors
 │   ├── workbench-smoke.mjs     # CDP smoke test for the workbench: formations, words, palette, design summary, Skybrush export
-│   ├── geometry.mjs            # CDP unit tests: pure geometry, 58 assertions
+│   ├── geometry.mjs            # CDP unit tests: pure geometry, 61 assertions
 │   └── capture-assembly.mjs    # CDP frame capture for the assembly GIF
 ├── CHANGELOG.md                # one line per shipped change, dated
 ├── README.md

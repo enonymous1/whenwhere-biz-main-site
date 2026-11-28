@@ -4,6 +4,20 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Finale spokes spread evenly — 2026-11-28 (no version bump)
+
+- 2026-11-28 — At the 180-drone fleet size the Grand finale's 90 spoke
+  drones don't divide evenly by 12 spokes (7.5 each), and the 6 spares
+  went to the first six spokes — so the top-right half of the wheel
+  came out one drone (22px) longer and denser than the bottom-left.
+  The spares are now spread evenly around the wheel (the long spokes
+  alternate with the short ones: 8,7,8,7…), so no half is longer. At
+  240 the spokes were already even (10 each) and are unchanged. The
+  picture size and export stats are unchanged (the up and down spokes
+  are both long), so no smoke-test numbers moved. Geometry tests are
+  61 assertions (was 58): the spoke counts and lengths at 180 and
+  240. The finale GIF was re-rendered.
+
 ## TypeScript sources move to src/ — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The repo root listed every page script twice (a `.ts`

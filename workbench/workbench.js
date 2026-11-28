@@ -41,6 +41,7 @@ if (!RULES) {
   var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts,
       glassPts = GEO.glassPts, starPts = GEO.starPts,
       finalePts = GEO.finalePts, wordPoints = GEO.wordPoints,
+      wordPointsDetailed = GEO.wordPointsDetailed,
       splitSlides = GEO.splitSlides;
   var TUNING = GEO.tuning;
 
@@ -178,7 +179,17 @@ if (!RULES) {
     var slide = wordSlides[i];
     var name = '“' + slide + '” — your words in the sky';
     if (wordSlides.length > 1) name += ' (' + (i + 1) + ' of ' + wordSlides.length + ')';
-    setFormation(wordPoints(slide), name, PALETTES.word);
+    var detailed = wordPointsDetailed(slide);
+    setFormation(detailed.points, name, PALETTES.word);
+    // The actual drones per letter for this slide — the count that
+    // matters for legibility, as opposed to the per-letter target the
+    // slider sets. Spaces take no drones and are not listed.
+    var countsEl = document.getElementById('wordGlyphCounts');
+    if (countsEl) {
+      countsEl.textContent = detailed.glyphs.length
+        ? 'Drones per letter — ' + detailed.glyphs.map(function (g) { return g.c + ' ' + g.count; }).join(' · ') + ' — ' + detailed.points.length + ' total'
+        : '';
+    }
   }
   /**
    * Draws the word in the box (uppercased), splitting it into slides
@@ -638,7 +649,7 @@ if (!RULES) {
   // Exposed for tests: the pure geometry, without the DOM, plus the
   // workbench's current design state.
   window.WHENWHERE = window.WHENWHERE || /** @type {WhenWhereNS} */ ({});
-  window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides };
+  window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides };
   window.WHENWHERE.tuning = GEO.tuning;
   window.WHENWHERE.workbench = {
     get currentName() { return currentName; },

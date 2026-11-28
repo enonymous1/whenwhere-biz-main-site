@@ -14,6 +14,7 @@
 /** @typedef {import('./types').Tuning} Tuning */
 /** @typedef {import('./types').WordItem} WordItem */
 /** @typedef {import('./types').Glyph} Glyph */
+/** @typedef {import('./types').WordGlyphCount} WordGlyphCount */
 /** @typedef {import('./types').Drone} Drone */
 /** @typedef {import('./types').Star} Star */
 /** @typedef {import('./types').Inquiry} Inquiry */
@@ -481,12 +482,12 @@ var WhenWhereGeometry = (function () {
       }
       return { cp: cp, tw: tw, th: th };
     }
-    /** Points for a word, rastered one character at a time on tight per-glyph canvases and thinned to the stroke centerline.
+    /** Points for a word, rastered one character at a time on tight per-glyph canvases and thinned to the stroke centerline, plus the actual drone count per glyph.
         @param {string} text - the word to draw; spaces are kept as gaps (they take no drones).
-        @returns {Point[]} exactly target points (clamped 50-100), split across glyphs in proportion to their stroke lengths, with dots kept at least the minimum gap apart; each glyph is thinned to its skeleton, so the drones trace the letter one drone wide; the type is the largest bold size that fits the 900px stage (190px down to a 60px floor); [] for empty or whitespace-only text. */
-    function wordPoints(text) {
+        @returns {{ points: Point[], glyphs: WordGlyphCount[] }} exactly target points (clamped 50-100), split across glyphs in proportion to their stroke lengths, with dots kept at least the minimum gap apart; each glyph is thinned to its skeleton, so the drones trace the letter one drone wide; the type is the largest bold size that fits the 900px stage (190px down to a 60px floor); glyphs lists each letter with its actual point count after thinning and separation (spaces take no drones and are not listed); empty points and glyphs for empty or whitespace-only text. */
+    function wordPointsDetailed(text) {
       var chars = text.replace(/\s/g, '').split('');
-      if (!chars.length) return [];
+      if (!chars.length) return { points: [], glyphs: [] };
       var target = Math.max(TUNING.targetMin, Math.min(TUNING.targetMax, chars.length * TUNING.perGlyph));
       var mc = document.createElement('canvas').getContext('2d');
       // Layout items: one per character of the original text, so a
@@ -521,18 +522,27 @@ var WhenWhereGeometry = (function () {
       items.forEach(function (it) {
         if (it.space) { x += it.w + gap; return; }
         var gl = glyphSkeleton(it.c, size);
-        glyphs.push({ cp: gl.cp, cx: x + it.w / 2, tw: gl.tw, th: gl.th });
+        glyphs.push({ c: it.c, cp: gl.cp, cx: x + it.w / 2, tw: gl.tw, th: gl.th });
         x += it.w + gap;
       });
       // Pass 2: split the budget in proportion to stroke length,
       // then thin + separate each glyph to its share.
       var shares = allocateCounts(glyphs.map(function (gl) { return gl.cp.length; }), target);
       var pts = [];
+      var glyphsOut = [];
       glyphs.forEach(function (gl, idx) {
         var thinned = separatePoints(thinUniform(gl.cp, shares[idx]), TUNING.minGap);
+        glyphsOut.push({ c: gl.c, count: thinned.length });
         thinned.forEach(function (p) { pts.push({ x: p.x - gl.tw / 2 + gl.cx, y: p.y - gl.th / 2 + H / 2 }); });
       });
-      return pts;
+      return { points: pts, glyphs: glyphsOut };
+    }
+    /** Points for a word — wordPointsDetailed without the per-glyph
+        breakdown, for callers that only need the positions.
+        @param {string} text - the word to draw.
+        @returns {Point[]} the points, as wordPointsDetailed(text).points. */
+    function wordPoints(text) {
+      return wordPointsDetailed(text).points;
     }
 
     // Multi-slide words: '+' splits the box into separate moments
@@ -577,6 +587,7 @@ var WhenWhereGeometry = (function () {
     return {
       heartPair: heartPair, ringsPts: ringsPts, glassPts: glassPts,
       starPts: starPts, finalePts: finalePts, wordPoints: wordPoints,
+      wordPointsDetailed: wordPointsDetailed,
       resample: resample, resampleRuns: resampleRuns,
       thinUniform: thinUniform, skeletonize: skeletonize,
       allocateCounts: allocateCounts, separatePoints: separatePoints,

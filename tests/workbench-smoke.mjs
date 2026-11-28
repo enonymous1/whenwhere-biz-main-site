@@ -200,6 +200,19 @@ async function main() {
       return document.getElementById('droneCount').textContent + ' | ' + document.getElementById('shapeName').textContent;
     })()`);
     check("multi-slide 'E + J' = 50 + (1 of 2)", typeof multi === 'string' && multi.startsWith('50 drones') && multi.includes('(1 of 2)'));
+    // The per-letter breakdown lists each letter's actual drone count
+    // for the word on screen (format, not exact counts — the counts
+    // depend on the loaded font; the total is 100 for a 4-glyph word).
+    const glyphCounts = await evaluate(`(function () {
+      var input = document.getElementById('customWord');
+      input.value = 'LOVE';
+      input.dispatchEvent(new Event('input'));
+      return document.getElementById('wordGlyphCounts').textContent;
+    })()`);
+    check('per-letter breakdown lists each letter and the total (LOVE)', typeof glyphCounts === 'string'
+      && glyphCounts.indexOf('Drones per letter') === 0 && glyphCounts.indexOf('L ') !== -1
+      && glyphCounts.indexOf('O ') !== -1 && glyphCounts.indexOf('V ') !== -1
+      && glyphCounts.indexOf('E ') !== -1 && glyphCounts.indexOf('100 total') !== -1);
     // The example pill fills the box and shows the first slide.
     const pill = await evaluate(`(function () {
       document.getElementById('exampleWordBtn').click();

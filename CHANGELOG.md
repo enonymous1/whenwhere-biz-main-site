@@ -4,6 +4,19 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Per-letter drone counts on the workbench — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The workbench now shows the actual drones per letter
+  for the word on screen, under the "Drones per letter" target slider
+  ("Drones per letter — L 16 · O 35 · V 23 · E 26 — 100 total"). It is
+  the real count after thinning and separation, not the slider target,
+  and it follows the slide when a word splits into moments. The count
+  comes from a new `wordPointsDetailed` in geometry.js, which returns
+  the points plus each glyph's actual count; `wordPoints` is unchanged
+  (it returns the same points). Verified live: a single letter gets
+  the 50-drone floor; LOVE is L 16 · O 35 · V 23 · E 26; a 15-letter
+  word like CONGRATULATIONS gets 3–9 per letter at the 100-drone cap.
+
 ## Baked-in show effects + preview show picker + ground-floor export block — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The Starburst's baked-in effect is now a grow-only

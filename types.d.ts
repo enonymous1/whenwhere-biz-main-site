@@ -113,6 +113,12 @@ export interface Glyph {
   th: number;
 }
 
+/** One glyph's share of a word's drones, from wordPointsDetailed: the letter and its actual point count after thinning and separation. */
+export interface WordGlyphCount {
+  c: string;
+  count: number;
+}
+
 /** A drone on the canvas: start (sx, sy), current (x, y), target (tx, ty), delay d, colour c, twinkle phase ph. */
 export interface Drone {
   sx: number;
@@ -155,6 +161,7 @@ export interface WhenWhereGeometry {
   heartPair: (n: number) => Point[];
   thinUniform: (pts: Point[], target: number) => Point[];
   wordPoints: (word: string) => Point[];
+  wordPointsDetailed: (word: string) => { points: Point[]; glyphs: WordGlyphCount[] };
   skeletonize: (grid: number[][]) => number[][];
   finalePts: (n: number) => Point[];
   allocateCounts: (lengths: number[], total: number) => number[];

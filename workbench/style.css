@@ -47,6 +47,9 @@ a{color:var(--gold)}
 .wb-controls h2:first-of-type{margin-top:0}
 .wb-export h2{margin-top:0}
 .hint{color:var(--muted);font-size:.92rem;margin:8px 0 0}
+/* The actual drones per letter for the word on screen (the count
+   that matters for legibility), under the per-letter target slider. */
+.word-counts{color:var(--muted);font-size:.92rem;margin:6px 0 0}
 .field{margin:12px 0}
 .field label{display:block;font-size:.95rem;margin-bottom:4px}
 .field label output{color:var(--gold);font-weight:600;margin-left:4px}

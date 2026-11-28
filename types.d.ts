@@ -256,7 +256,7 @@ export interface WhenWhereSkycDesign {
   readonly points: Point[];
   /**
    * The fleet shape key ('heart' | 'rings' | 'glass' | 'star' |
-   * 'finale') when known. The Starburst pulses its lights and the
+   * 'finale') when known. The Starburst grows and shrinks and the
    * Grand finale rotates during the hold; designs without a key
    * (words) hold still.
    */
@@ -270,6 +270,10 @@ export interface WhenWhereSkycOptions {
   readonly takeoffSpacing?: number;
   readonly altitude: number;
   readonly holdSeconds: number;
+  /** Opt-in light pulse: the lights breathe on the chosen period, on any shape. Off by default. */
+  readonly lightPulse?: boolean;
+  /** The light-pulse breathe period in seconds (3-10, default 4). Only read when lightPulse is on. */
+  readonly lightPulsePeriodSeconds?: number;
   readonly title?: string;
   readonly separatePoints: (pts: Point[], minDist: number) => Point[];
 }
@@ -286,8 +290,8 @@ export interface WhenWhereKmzVenue {
 
 /** The .skyc export module (workbench/skyc.js). */
 export interface WhenWhereSkycModule {
-  /** The Starburst pulse brightness factor (0.6-1.0) at this many seconds into the hold. */
-  pulseFactor(secondsIntoHold: number): number;
+  /** The light-pulse brightness factor (0.4-1.0) at this many seconds into the hold, on the given period (3-10s, default 4). */
+  pulseFactor(secondsIntoHold: number, periodSeconds?: number): number;
   srgbToLinearByte(v: number): number;
   hexToRgb(hex: string): number[];
   encodeVaruint(n: number): number[];

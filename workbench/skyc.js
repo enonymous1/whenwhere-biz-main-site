@@ -112,10 +112,24 @@ var WhenWhereSkyc = (function () {
 
   /**
    * Baked-in show effects, keyed on the design's shape (design.shape):
-   * the Starburst pulses its lights, the Grand finale rotates in the
-   * picture plane. Both live in the exported show — the trajectories
-   * and the light program — so the 3D preview shows them faithfully
-   * just by sampling the show, and the .skyc flies them for real.
+   * the Starburst grows and shrinks, the Grand finale rotates in the
+   * picture plane. Both live in the exported show — the trajectories —
+   * so the 3D preview shows them faithfully just by sampling the show,
+   * and the .skyc flies them for real.
+   *
+   * Light pulse: an OPT-IN effect on ANY shape (options.lightPulse),
+   * independent of the shape effects — the lights breathe between 40%
+   * and 100% of their sRGB value on a period the user picks
+   * (options.lightPulsePeriodSeconds, 3-10s, default 4s), in 1s
+   * light-program steps, so the CSV stays exact. The 40% floor is in
+   * sRGB terms: the .skyc stores linear light, so the LEDs read it as
+   * about 13% of full output at the floor — a deep, clearly visible
+   * breathe. The period floor is 3s, not 2s: with 1s steps a 2s period
+   * samples sin(pi*t) = 0 at every integer second, so the light
+   * program would sit at a constant 70% instead of breathing. It
+   * composes with the Starburst's size pulse (a star can both grow
+   * and breathe). Off by default: the lights stay at full formation
+   * colour for the whole hold.
    *
    * Rotation: one full turn per 30s of hold (12 deg/s), sampled as
    * trajectory waypoints every 1s — the same 1s granularity the CSV
@@ -128,29 +142,68 @@ var WhenWhereSkyc = (function () {
    * and the preview's ground warning is computed from that swept
    * range, so a too-low altitude still warns).
    *
-   * Pulse: the lights breathe between 40% and 100% on a 4s period,
-   * in 1s light-program steps — 1s steps keep the CSV exact too,
-   * since it samples the colour every second. No drone moves. The
-   * floor is 40% in linear light (the LEDs and the .skyc both store
-   * linear RGB): on an sRGB screen that reads as about 67%, a clear
-   * breathe that never comes close to going dark.
+   * Size pulse: the Starburst swells to 5% bigger than its design size
+   * and back, on a 5s period, sampled as trajectory waypoints every 1s.
+   * The design size is the SMALLEST the formation ever is — the pulse
+   * only grows — so the drone spacing never dips below the design
+   * value (no closest-pair warning from the pulse) and the swept range
+   * is just the static range scaled by up to 1.05 (the star's 11.2-68.8m
+   * becomes 9.8-70.2m at the default altitude, still well clear of the
+   * ground and the ceiling). The 5s period divides every hold the UI
+   * offers (multiples of 5s), so the hold starts and ends at the design
+   * size and the takeoff and landing are from the design pose.
    */
   var ROTATION_PERIOD_SECONDS = 30;
   var ROTATION_STEP_SECONDS = 1;
-  var PULSE_PERIOD_SECONDS = 4;
-  var PULSE_STEP_SECONDS = 1;
+  var SIZE_PULSE_PERIOD_SECONDS = 5;
+  var SIZE_PULSE_STEP_SECONDS = 1;
+  var SIZE_PULSE_MAX = 0.05;
   var PULSE_MIN = 0.4;
+  var LIGHT_PULSE_PERIOD_DEFAULT = 4;
+  var LIGHT_PULSE_PERIOD_MIN = 3;
+  var LIGHT_PULSE_PERIOD_MAX = 10;
 
   /**
-   * The pulse brightness factor (0.4-1.0) at `secondsIntoHold` seconds
-   * into the hold: a sine breathe, 1.0 at 1s, 0.4 at 3s, back to 1.0
-   * every 4s. Exported (see the module return) so the 3D preview can
-   * colour the Starburst the same way the light program does.
+   * The light-pulse brightness factor (0.4-1.0) at `secondsIntoHold`
+   * seconds into the hold, on a `periodSeconds` breathe: a sine, 1.0
+   * at a quarter period, 0.4 at three quarters, back to 1.0 every
+   * period. Exported (see the module return) so the 3D preview can
+   * colour the show the same way the light program does. The floor is
+   * 40% in linear light (the LEDs and the .skyc both store linear RGB):
+   * on an sRGB screen that reads as about 67%, a clear breathe that
+   * never comes close to going dark.
    * @param {number} secondsIntoHold - seconds since the hold started.
-   * @returns {number} brightness factor, 0.6-1.0.
+   * @param {number} [periodSeconds] - the breathe period, 3-10s.
+   * @returns {number} brightness factor, 0.4-1.0.
    */
-  function pulseFactor(secondsIntoHold) {
-    return PULSE_MIN + (1 - PULSE_MIN) * (0.5 + 0.5 * Math.sin((2 * Math.PI * secondsIntoHold) / PULSE_PERIOD_SECONDS));
+  function pulseFactor(secondsIntoHold, periodSeconds) {
+    var period = periodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
+    if (period < LIGHT_PULSE_PERIOD_MIN) period = LIGHT_PULSE_PERIOD_MIN;
+    if (period > LIGHT_PULSE_PERIOD_MAX) period = LIGHT_PULSE_PERIOD_MAX;
+    return PULSE_MIN + (1 - PULSE_MIN) * (0.5 + 0.5 * Math.sin((2 * Math.PI * secondsIntoHold) / period));
+  }
+
+  /**
+   * The Starburst's size factor (1.0-1.05) at `secondsIntoHold` seconds
+   * into the hold: a swell from the design size to 5% bigger and back,
+   * every 5s. 1.0 at the hold start and end, 1.05 at 2.5s.
+   * @param {number} secondsIntoHold - seconds since the hold started.
+   * @returns {number} size factor, 1.0-1.05.
+   */
+  function sizePulseFactor(secondsIntoHold) {
+    return 1 + SIZE_PULSE_MAX * (0.5 - 0.5 * Math.cos((2 * Math.PI * secondsIntoHold) / SIZE_PULSE_PERIOD_SECONDS));
+  }
+
+  /**
+   * One formation position [0, y, z] scaled by `factor` around the
+   * formation centre (0, 0, altitude) — the Starburst's grow/shrink.
+   * @param {number[]} pos - [0, y, z] in metres.
+   * @param {number} altitude - the show altitude in metres.
+   * @param {number} factor - the size factor (1.0-1.05).
+   * @returns {number[]} the scaled [0, y, z].
+   */
+  function scaleFormationPoint(pos, altitude, factor) {
+    return [0, round3(pos[1] * factor), round3(altitude + (pos[2] - altitude) * factor)];
   }
 
   /**
@@ -452,10 +505,11 @@ var WhenWhereSkyc = (function () {
    *   The formation: its name and its canvas points (c = the drone's
    *   hex colour, as drawn; defaults to white when absent). shape is
    *   the fleet shape key ('heart' | 'rings' | 'glass' | 'star' |
-   *   'finale') when known — the Starburst pulses its lights and the
+   *   'finale') when known — the Starburst grows and shrinks and the
    *   Grand finale rotates during the hold; designs without a key
    *   (words) hold still.
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    *   spacing = the nominal drone spacing in meters (the median
    *   nearest-neighbour distance maps to this); takeoffSpacing = the
@@ -471,12 +525,16 @@ var WhenWhereSkyc = (function () {
       return { x: p.x, y: p.y, c: p.c || '#ffffff' };
     });
     // Baked-in show effects, from the design's shape key: the
-    // Starburst pulses its lights, the Grand finale rotates. Designs
+    // Starburst grows and shrinks, the Grand finale rotates. Designs
     // without a shape key (words, and callers that don't pass one)
     // hold still.
     var shape = design.shape || null;
     var rotates = shape === 'finale';
-    var pulses = shape === 'star';
+    var sizePulses = shape === 'star';
+    // The opt-in light pulse, on any shape: the lights breathe on the
+    // chosen period. Off by default.
+    var lightPulse = !!options.lightPulse;
+    var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
     var stats = nearestNeighbourStats(pts);
     var scale = options.spacing / stats.median;
     // Enforce a minimum gap of half the nominal spacing, in canvas px,
@@ -498,10 +556,14 @@ var WhenWhereSkyc = (function () {
     });
     // The actual lowest and highest drone heights (above home level),
     // from the mapped formation — what Skybrush Live reports as the
-    // height range, not the design canvas height. For a rotating shape
-    // this is the SWEPT range (altitude +/- the farthest drone's
-    // radius from the formation centre), since the drones sweep that
-    // whole disc during the hold.
+    // height range, not the design canvas height. For an effect shape
+    // this is the SWEPT range over the hold, not the static pose: a
+    // rotating shape sweeps altitude +/- the farthest drone's radius
+    // from the formation centre, and a growing shape sweeps its static
+    // range scaled by up to 1.05 around the centre.
+    var heights = formation.map(function (p) { return p[2]; });
+    var staticMin = Math.min.apply(null, heights);
+    var staticMax = Math.max.apply(null, heights);
     var minHeight;
     var maxHeight;
     if (rotates) {
@@ -512,10 +574,12 @@ var WhenWhereSkyc = (function () {
       }
       minHeight = round1(options.altitude - rMax);
       maxHeight = round1(options.altitude + rMax);
+    } else if (sizePulses) {
+      minHeight = round1(options.altitude + (staticMin - options.altitude) * (1 + SIZE_PULSE_MAX));
+      maxHeight = round1(options.altitude + (staticMax - options.altitude) * (1 + SIZE_PULSE_MAX));
     } else {
-      var heights = formation.map(function (p) { return p[2]; });
-      minHeight = round1(Math.min.apply(null, heights));
-      maxHeight = round1(Math.max.apply(null, heights));
+      minHeight = round1(staticMin);
+      maxHeight = round1(staticMax);
     }
     // Takeoff grid on the ground, its own spacing (independent of the
     // formation). Falls back to the formation spacing when the caller
@@ -558,20 +622,26 @@ var WhenWhereSkyc = (function () {
           holdPoints.push([takeoff + ht, rotateFormationPoint(pos, options.altitude, rotationAngle(ht)), []]);
         }
         holdPoints.push([takeoff + options.holdSeconds, rotateFormationPoint(pos, options.altitude, rotationAngle(options.holdSeconds)), []]);
+      } else if (sizePulses) {
+        for (var ht2 = 0; ht2 < options.holdSeconds; ht2 += SIZE_PULSE_STEP_SECONDS) {
+          holdPoints.push([takeoff + ht2, scaleFormationPoint(pos, options.altitude, sizePulseFactor(ht2)), []]);
+        }
+        holdPoints.push([takeoff + options.holdSeconds, scaleFormationPoint(pos, options.altitude, sizePulseFactor(options.holdSeconds)), []]);
       } else {
         holdPoints.push([takeoff, pos, []], [takeoff + options.holdSeconds, pos, []]);
       }
       // Dark during takeoff and landing, the formation colour only
-      // while the shape is held. For the Starburst the hold is a
-      // breathing light program: 1s steps at the pulse brightness.
+      // while the shape is held. The Starburst's size pulse is a change
+      // of size, so it lives in the trajectory, not here — but the
+      // opt-in LIGHT pulse lives here, as a breathing light program:
+      // 1s steps at the pulse brightness, on any shape.
       var holdSegments = [];
-      if (pulses) {
-        for (var pt = 0; pt < options.holdSeconds; pt += PULSE_STEP_SECONDS) {
-          var stepSeconds = Math.min(PULSE_STEP_SECONDS, options.holdSeconds - pt);
-          var f = pulseFactor(pt);
+      if (lightPulse) {
+        for (var pt = 0; pt < options.holdSeconds; pt++) {
+          var f = pulseFactor(pt, lightPulsePeriod);
           holdSegments.push({
             rgb: [Math.round(rgb[0] * f), Math.round(rgb[1] * f), Math.round(rgb[2] * f)],
-            seconds: stepSeconds,
+            seconds: 1,
           });
         }
       } else {
@@ -650,6 +720,7 @@ var WhenWhereSkyc = (function () {
    * the grid, ready to download.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @returns {{ bytes: Uint8Array<ArrayBuffer>, filename: string, stats: { scale: number, width: number, height: number, minSpacing: number, medianSpacing: number, drones: number, totalSeconds: number, gridCols: number, gridRows: number, minHeight: number, maxHeight: number, gridSpacing: number, gridWidth: number, gridDepth: number } }}
    */
@@ -674,6 +745,7 @@ var WhenWhereSkyc = (function () {
    * .skyc ledctrl bytecode, not for exchange files.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @returns {{ bytes: Uint8Array<ArrayBuffer>, filename: string, stats: { scale: number, width: number, height: number, minSpacing: number, medianSpacing: number, drones: number, totalSeconds: number, gridCols: number, gridRows: number, minHeight: number, maxHeight: number, gridSpacing: number, gridWidth: number, gridDepth: number } }}
    */
@@ -686,15 +758,18 @@ var WhenWhereSkyc = (function () {
       var traj = drone.settings.trajectory.points;
       var rgb = hexToRgb((design.points[i] && design.points[i].c) || '#ffffff');
       var lines = ['Time_msec,x_m,y_m,z_m,R,G,B'];
-      var pulses = design.shape === 'star';
+      var lightPulse = !!options.lightPulse;
+      var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
       for (var t = 0; t <= total; t++) {
         var pos = sampleTrajectory(traj, t);
+        // The Starburst's size pulse moves the drones (the trajectory
+        // carries it), it does not change their colour. The opt-in
+        // LIGHT pulse does: the colour is the pulse brightness at this
+        // second (1s steps, so the 1s sampling captures every step
+        // exactly, as the light program does).
         var color = [0, 0, 0];
         if (t >= holdStart && t < holdEnd) {
-          // The Starburst breathes: the colour is the pulse
-          // brightness at this second (1s steps, so the 1s sampling
-          // captures every step exactly, as the light program does).
-          var f = pulses ? pulseFactor(t - holdStart) : 1;
+          var f = lightPulse ? pulseFactor(t - holdStart, lightPulsePeriod) : 1;
           color = [Math.round(rgb[0] * f), Math.round(rgb[1] * f), Math.round(rgb[2] * f)];
         }
         lines.push((t * 1000) + ',' + round3(pos[0]) + ',' + round3(pos[1]) + ',' + round3(pos[2]) + ',' + color[0] + ',' + color[1] + ',' + color[2]);
@@ -740,6 +815,7 @@ var WhenWhereSkyc = (function () {
    * the error is centimetres.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @param {{ latitude: number, longitude: number, orientationDegrees?: number }} venue
    *   The venue's home position (decimal degrees) and the show's

@@ -418,6 +418,8 @@ if (!RULES) {
   var takeoffSpacingRange = /** @type {HTMLInputElement} */ (document.getElementById('takeoffSpacingRange'));
   var altitudeRange = /** @type {HTMLInputElement} */ (document.getElementById('altitudeRange'));
   var holdRange = /** @type {HTMLInputElement} */ (document.getElementById('holdRange'));
+  var lightPulseCheck = /** @type {HTMLInputElement} */ (document.getElementById('lightPulseCheck'));
+  var lightPulsePeriodRange = /** @type {HTMLInputElement} */ (document.getElementById('lightPulsePeriodRange'));
   var exportStatsEl = document.getElementById('exportStats');
   var exportNote = document.getElementById('exportNote');
   // ---- Venue (Google Earth) ----
@@ -504,6 +506,8 @@ if (!RULES) {
       takeoffSpacing: Number(takeoffSpacingRange.value),
       altitude: Number(altitudeRange.value),
       holdSeconds: Number(holdRange.value),
+      lightPulse: lightPulseCheck.checked,
+      lightPulsePeriodSeconds: Number(lightPulsePeriodRange.value),
       separatePoints: GEO.separatePoints,
     };
   }
@@ -521,6 +525,7 @@ if (!RULES) {
     var s = WhenWhereSkyc.buildShow(currentDesign(pts), opts).stats;
     var statsText = s.drones + ' drones · ' + s.width + 'm wide · ' + s.height + 'm tall · ' + s.minHeight + '–' + s.maxHeight + 'm above ground · ' + s.gridWidth + 'm × ' + s.gridDepth + 'm takeoff grid · closest pair ' + s.minSpacing + 'm · typical spacing ' + s.medianSpacing + 'm · ' + s.totalSeconds + 's total (30s up · ' + Number(holdRange.value) + 's hold · 30s down)';
     if (s.maxHeight > RULES.maxAltitudeMeters) statsText += ' · ⚠ highest drone above the ' + RULES.maxAltitudeMeters + 'm ceiling';
+    if (s.minHeight < 0) statsText += ' · ⚠ the lowest drone is below ground — raise the centre altitude';
     if (s.minSpacing < RULES.minDroneDistanceMeters) statsText += ' · ⚠ closest pair below the ' + RULES.minDroneDistanceMeters + 'm minimum';
     if (opts.takeoffSpacing < RULES.minLaunchPitchMeters) statsText += ' · ⚠ takeoff spacing below the ' + RULES.minLaunchPitchMeters + 'm launch-pad norm (rotor downwash)';
     exportStatsEl.textContent = statsText;
@@ -545,6 +550,13 @@ if (!RULES) {
   bindExportRange(takeoffSpacingRange, 'takeoffSpacingVal', function (v) { return v + 'm'; });
   bindExportRange(altitudeRange, 'altitudeVal', function (v) { return v + 'm'; });
   bindExportRange(holdRange, 'holdVal', function (v) { return v + 's'; });
+  // The light pulse is off by default, so its period slider starts
+  // disabled; ticking the box enables it.
+  lightPulsePeriodRange.disabled = !lightPulseCheck.checked;
+  lightPulseCheck.addEventListener('change', function () {
+    lightPulsePeriodRange.disabled = !lightPulseCheck.checked;
+  });
+  bindExportRange(lightPulsePeriodRange, 'lightPulsePeriodVal', function (v) { return v + 's'; });
   /**
    * Downloads a byte array as a file.
    * @param {Uint8Array<ArrayBuffer>} bytes - the file bytes.

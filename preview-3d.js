@@ -68,6 +68,8 @@ function loadDesign(GEO) {
         takeoffSpacing: saved.options.takeoffSpacing,
         altitude: saved.options.altitude,
         holdSeconds: saved.options.holdSeconds,
+        lightPulse: !!saved.options.lightPulse,
+        lightPulsePeriodSeconds: saved.options.lightPulsePeriodSeconds || 4,
         separatePoints: GEO.separatePoints,
       },
       shape: shape,
@@ -76,7 +78,7 @@ function loadDesign(GEO) {
   }
   return {
     design: { name: 'Interlocking hearts', points: GEO.heartPair(WHENWHERE_CONFIG.FLEET.heart) },
-    options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, separatePoints: GEO.separatePoints },
+    options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, separatePoints: GEO.separatePoints },
     shape: 'heart',
     fromSaved: false,
   };
@@ -118,7 +120,14 @@ function main() {
     heart: GEO.heartPair, rings: GEO.ringsPts, glass: GEO.glassPts,
     star: GEO.starPts, finale: GEO.finalePts,
   };
+  var SHAPE_NAMES = {
+    heart: 'Interlocking hearts', rings: 'Rings', glass: 'Hourglass',
+    star: 'Starburst', finale: 'Grand finale',
+  };
   var shape = loaded.shape;
+  // The display name of the show on screen — the loaded design's name
+  // at first, the picked shape's name after the picker is used.
+  var showName = loaded.design.name;
   function round1(v) { return Math.round(v * 10) / 10; }
 
   // ---- Show state: rebuilt by buildShowState whenever the count changes. ----
@@ -327,11 +336,15 @@ function main() {
     if (!countPalette) return; // hearts colour themselves
     pts.forEach(function (p, i) { p.c = countPalette[i % countPalette.length]; });
   }
+  var shapeSelect = document.getElementById('shapeSelect');
   var countRow = document.getElementById('countRow');
   var countRange = document.getElementById('countRange');
   var countValue = document.getElementById('countValue');
   var altRange = document.getElementById('altRange');
   var altValue = document.getElementById('altValue');
+  var pulseCheck = document.getElementById('pulseCheck');
+  var pulsePeriodRange = document.getElementById('pulsePeriodRange');
+  var pulsePeriodValue = document.getElementById('pulsePeriodValue');
   var previewWarning = document.getElementById('previewWarning');
   // The warning line under the sliders: the bottom drones below
   // ground, or the highest drone above the FAA ceiling (from the
@@ -362,9 +375,10 @@ function main() {
   function buildShowState(design) {
     currentDesign = design;
     // The shape key (from the saved design) rides along so the
-    // baked-in effects apply: the Starburst pulses, the Grand finale
-    // rotates. The count slider rebuilds with a fresh {name, points}
-    // design, so the key is attached here, not by the caller.
+    // baked-in effects apply: the Starburst grows and shrinks, the
+    // Grand finale rotates. The count slider rebuilds with a fresh
+    // {name, points} design, so the key is attached here, not by the
+    // caller.
     var designWithShape = { name: design.name, points: design.points };
     if (shape) designWithShape.shape = shape;
     var built = WhenWhereSkyc.buildShow(designWithShape, currentOptions);
@@ -731,10 +745,14 @@ function main() {
       positions[i * 3 + 2] = p[2];
       var c = colours[i];
       if (inHold) {
-        // The Starburst breathes: the same pulse factor the exported
-        // light program uses, so the preview shows the pulse the show
-        // actually flies.
-        var f = (shape === 'star') ? WhenWhereSkyc.pulseFactor(time - holdStart) : 1;
+        // Full formation colour for the whole hold — unless the
+        // opt-in light pulse is on, in which case the lights breathe
+        // on the chosen period, the same factor the exported light
+        // program uses. The Starburst's size pulse is a change of
+        // size, and it lives in the trajectory, so the positions
+        // above already carry it.
+        var f = currentOptions.lightPulse
+          ? WhenWhereSkyc.pulseFactor(time - holdStart, currentOptions.lightPulsePeriodSeconds || 4) : 1;
         colors[i * 3] = (c[0] / 255) * f;
         colors[i * 3 + 1] = (c[1] / 255) * f;
         colors[i * 3 + 2] = (c[2] / 255) * f;
@@ -805,20 +823,41 @@ function main() {
     countValue.textContent = String(count);
     var pts = SHAPE_FNS[shape](count);
     colourPoints(pts);
-    buildShowState({ name: loaded.design.name, points: pts });
+    buildShowState({ name: showName, points: pts });
   }
+  // The count slider is wired whether or not a shape loaded — setCount
+  // no-ops without one — and the row is shown only for the five
+  // built-in shapes, so picking a show from the picker (from a word)
+  // can reveal it.
+  var rebuildTimer = null;
+  countRange.addEventListener('input', function () {
+    var count = Number(countRange.value);
+    countValue.textContent = String(count);
+    if (rebuildTimer) clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(function () { setCount(count); }, 150);
+  });
   if (shape && SHAPE_FNS[shape]) {
     countRow.hidden = false;
     countRange.value = String(stats.drones);
     countValue.textContent = String(stats.drones);
-    var rebuildTimer = null;
-    countRange.addEventListener('input', function () {
-      var count = Number(countRange.value);
-      countValue.textContent = String(count);
-      if (rebuildTimer) clearTimeout(rebuildTimer);
-      rebuildTimer = setTimeout(function () { setCount(count); }, 150);
-    });
   }
+
+  // ---- Show picker: switch to any of the five built-in shows. ----
+  // Each show opens at its designed fleet count; the altitude and the
+  // timeline keep their place. Words have no shape key, so the picker
+  // starts on the placeholder for them — picking a show replaces the
+  // word with that show.
+  function setShape(newShape) {
+    if (!newShape || !SHAPE_FNS[newShape]) return;
+    shape = newShape;
+    showName = SHAPE_NAMES[newShape];
+    shapeSelect.value = newShape;
+    titleEl.textContent = '3D Preview — ' + showName;
+    countRow.hidden = false;
+    setCount(WHENWHERE_CONFIG.FLEET[newShape]);
+  }
+  shapeSelect.value = shape || '';
+  shapeSelect.addEventListener('change', function () { setShape(shapeSelect.value); });
 
   // ---- Centre altitude slider: move the picture up or down. ----
   // The formation points are untouched — only the centre altitude
@@ -843,6 +882,34 @@ function main() {
     altTimer = setTimeout(function () { setAltitude(alt); }, 150);
   });
 
+  // ---- Light pulse: a live try-out of the opt-in breathe. ----
+  // Starts at whatever the workbench saved (or off, for the demo and
+  // old saves). Flipping it rebuilds the show with the pulse on or
+  // off; the period slider rebuilds too, debounced like the others.
+  // This only changes the preview — the workbench holds the setting
+  // that gets exported.
+  function setLightPulse(enabled, periodSeconds) {
+    currentOptions.lightPulse = !!enabled;
+    if (periodSeconds) currentOptions.lightPulsePeriodSeconds = periodSeconds;
+    pulseCheck.checked = currentOptions.lightPulse;
+    pulsePeriodRange.value = String(currentOptions.lightPulsePeriodSeconds || 4);
+    pulsePeriodValue.textContent = (currentOptions.lightPulsePeriodSeconds || 4) + ' s';
+    pulsePeriodRange.disabled = !currentOptions.lightPulse;
+    buildShowState(currentDesign);
+  }
+  pulseCheck.checked = !!currentOptions.lightPulse;
+  pulsePeriodRange.value = String(currentOptions.lightPulsePeriodSeconds || 4);
+  pulsePeriodValue.textContent = (currentOptions.lightPulsePeriodSeconds || 4) + ' s';
+  pulsePeriodRange.disabled = !currentOptions.lightPulse;
+  pulseCheck.addEventListener('change', function () { setLightPulse(pulseCheck.checked); });
+  var pulseTimer = null;
+  pulsePeriodRange.addEventListener('input', function () {
+    var period = Number(pulsePeriodRange.value);
+    pulsePeriodValue.textContent = period + ' s';
+    if (pulseTimer) clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(function () { setLightPulse(pulseCheck.checked, period); }, 150);
+  });
+
   // Exposed for tests: the show, the current time, and the camera.
   window.WHENWHERE = window.WHENWHERE || {};
   window.WHENWHERE.preview3d = {
@@ -862,7 +929,10 @@ function main() {
     setTime: function (v) { t = v; timeRange.value = String(v); updateTimeLabel(); },
     setPlaying: setPlaying,
     setCount: setCount,
+    setShape: setShape,
     setAltitude: setAltitude,
+    get lightPulse() { return !!currentOptions.lightPulse; },
+    setLightPulse: setLightPulse,
     sampleDrone: sampleDrone,
     panBy: panBy,
     zoomBy: zoomBy,

@@ -25,6 +25,7 @@
     .slider-row{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
     .slider-row[hidden]{display:none}
     .slider-row input[type="range"]{flex:1;min-width:160px;accent-color:var(--gold-bright)}
+    .slider-row select{flex:1;min-width:160px}
     .slider-row .slider-value{font-variant-numeric:tabular-nums;white-space:nowrap}
     .preview-warning{color:#ff8f8f;font-size:.9rem;margin:6px 0}
     .preview-warning[hidden]{display:none}
@@ -94,6 +95,17 @@
         <button type="button" data-view="side" aria-pressed="false">Side</button>
       </span>
     </div>
+    <div class="slider-row" id="shapeRow">
+      <label for="shapeSelect">Show</label>
+      <select id="shapeSelect" aria-label="Choose a show">
+        <option value="" disabled>Choose a show…</option>
+        <option value="heart">Interlocking hearts</option>
+        <option value="rings">Rings</option>
+        <option value="glass">Hourglass</option>
+        <option value="star">Starburst</option>
+        <option value="finale">Grand finale</option>
+      </select>
+    </div>
     <div class="slider-row" id="countRow" hidden>
       <label for="countRange">Drones</label>
       <input id="countRange" type="range" min="40" max="240" step="10" value="80" aria-label="Drone count" />
@@ -103,6 +115,11 @@
       <label for="altRange">Centre altitude</label>
       <input id="altRange" type="range" min="20" max="100" step="5" value="40" aria-label="Centre altitude" />
       <span class="slider-value" id="altValue">40 m</span>
+    </div>
+    <div class="slider-row" id="pulseRow">
+      <label><input type="checkbox" id="pulseCheck" /> Pulse the lights</label>
+      <input id="pulsePeriodRange" type="range" min="3" max="10" step="1" value="4" aria-label="Light pulse period" disabled />
+      <span class="slider-value" id="pulsePeriodValue">4 s</span>
     </div>
     <p class="preview-warning" id="previewWarning" hidden></p>
     <p class="preview-note"><label><input type="checkbox" id="dimToggle" checked /> Show the drones dim during takeoff and landing</label> — their show lights are off then, so they fly dark in reality. The dim dots are just so you can follow them up; they light up in full colour when the picture forms.</p>

@@ -155,6 +155,13 @@
         <input id="holdRange" type="range" min="10" max="120" step="5" value="30" />
       </div>
       <div class="field">
+        <label><input type="checkbox" id="lightPulseCheck" /> <span class="tip" tabindex="0" data-tip="Breathe the show lights between 40% and full brightness while the shape is held — on any formation, not just the Starburst. The Starburst's grow/shrink is separate and always on, so a star can both grow and breathe.">Pulse the lights</span></label>
+      </div>
+      <div class="field">
+        <label for="lightPulsePeriodRange"><span class="tip" tabindex="0" data-tip="How fast the lights breathe — one full bright-to-dim-to-bright cycle. 2s is a quick shimmer, 10s is a slow swell.">Pulse period</span> <output id="lightPulsePeriodVal">4s</output></label>
+        <input id="lightPulsePeriodRange" type="range" min="3" max="10" step="1" value="4" disabled />
+      </div>
+      <div class="field">
         <label for="venueLat"><span class="tip" tabindex="0" data-tip="The venue's home position, in decimal degrees — where the takeoff grid sits. Google Earth needs it to place the flight paths on real terrain. Saved in this browser, so you only type it once per venue.">Venue latitude</span></label>
         <input id="venueLat" type="number" min="-90" max="90" step="0.000001" placeholder="e.g. 38.123456" />
       </div>

@@ -281,6 +281,8 @@ export interface WhenWhereSkycOptions {
   readonly lightPulse?: boolean;
   /** The light-pulse breathe period in seconds (3-10, default 4). Only read when lightPulse is on. */
   readonly lightPulsePeriodSeconds?: number;
+  /** Turn the formation one full revolution around the vertical axis during the hold (default false). */
+  readonly rotate360?: boolean;
   readonly title?: string;
   readonly separatePoints: (pts: Point[], minDist: number) => Point[];
 }

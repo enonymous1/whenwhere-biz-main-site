@@ -430,6 +430,7 @@ if (!RULES) {
   var altitudeRange = /** @type {HTMLInputElement} */ (document.getElementById('altitudeRange'));
   var holdRange = /** @type {HTMLInputElement} */ (document.getElementById('holdRange'));
   var lightPulseCheck = /** @type {HTMLInputElement} */ (document.getElementById('lightPulseCheck'));
+  var rotate360Check = /** @type {HTMLInputElement} */ (document.getElementById('rotate360Check'));
   var lightPulsePeriodRange = /** @type {HTMLInputElement} */ (document.getElementById('lightPulsePeriodRange'));
   var exportStatsEl = document.getElementById('exportStats');
   var exportNote = document.getElementById('exportNote');
@@ -525,6 +526,7 @@ if (!RULES) {
       holdSeconds: Number(holdRange.value),
       lightPulse: lightPulseCheck.checked,
       lightPulsePeriodSeconds: Number(lightPulsePeriodRange.value),
+      rotate360: rotate360Check.checked,
       separatePoints: GEO.separatePoints,
     };
   }

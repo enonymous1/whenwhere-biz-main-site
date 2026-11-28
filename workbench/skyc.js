@@ -142,6 +142,20 @@ var WhenWhereSkyc = (function () {
    * and the preview's ground warning is computed from that swept
    * range, so a too-low altitude still warns).
    *
+   * 360 rotation: an opt-in turntable spin — the formation turns one
+   * full revolution around the vertical axis through its centre during
+   * the hold (12 deg/s, 1s trajectory waypoints, like the finale's
+   * spin), so the audience sees the front, then the edge, then the
+   * back, then the front again, while the show stays in one place.
+   * Unlike the finale's in-plane spin, the picture stays upright the
+   * whole time, so it works on any shape — hearts, rings, the glass,
+   * words included. A yaw is a rigid move around the vertical axis, so
+   * heights and drone-to-drone distances are unchanged: the swept
+   * height range is the static range, and it composes with the star's
+   * size pulse, the finale's in-plane spin and the light pulse. Off by
+   * default. The hold starts and ends at the design pose (a 30s hold
+   * is exactly one turn), so takeoff and landing stay straight lines.
+   *
    * Size pulse: the Starburst swells to 12% bigger than its design size
    * and back, on a 5s period, sampled as trajectory waypoints every 1s.
    * The design size is the SMALLEST the formation ever is — the pulse
@@ -159,6 +173,8 @@ var WhenWhereSkyc = (function () {
    */
   var ROTATION_PERIOD_SECONDS = 30;
   var ROTATION_STEP_SECONDS = 1;
+  var YAW_PERIOD_SECONDS = 30;
+  var YAW_STEP_SECONDS = 1;
   var SIZE_PULSE_PERIOD_SECONDS = 5;
   var SIZE_PULSE_STEP_SECONDS = 1;
   var SIZE_PULSE_MAX = 0.12;
@@ -235,6 +251,34 @@ var WhenWhereSkyc = (function () {
     var c = Math.cos(angle);
     var s = Math.sin(angle);
     return [0, round3(dy * c - dz * s), round3(altitude + dy * s + dz * c)];
+  }
+
+  /**
+   * The 360 rotation angle (radians) at `secondsIntoHold` seconds
+   * into the hold: one full turn per 30s.
+   * @param {number} secondsIntoHold - seconds since the hold started.
+   * @returns {number} yaw angle in radians.
+   */
+  function yawAngle(secondsIntoHold) {
+    return (2 * Math.PI * secondsIntoHold) / YAW_PERIOD_SECONDS;
+  }
+
+  /**
+   * One formation position [x, y, z] yawed around the vertical axis
+   * through the formation centre (0, 0, altitude) — the turntable
+   * spin. Heights are unchanged (z is preserved) and the move is
+   * rigid, so drone-to-drone distances are preserved. Clockwise as
+   * seen from above: the formation's left side swings away from the
+   * audience first.
+   * @param {number[]} pos - [x, y, z] in metres.
+   * @param {number} altitude - the show altitude in metres.
+   * @param {number} angle - yaw angle in radians.
+   * @returns {number[]} the yawed [x, y, z].
+   */
+  function yawRotatePoint(pos, altitude, angle) {
+    var c = Math.cos(angle);
+    var s = Math.sin(angle);
+    return [round3(pos[0] * c - pos[1] * s), round3(pos[0] * s + pos[1] * c), pos[2]];
   }
 
   /**
@@ -513,7 +557,7 @@ var WhenWhereSkyc = (function () {
    *   Grand finale rotates during the hold; designs without a key
    *   (words) hold still.
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
-   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number, rotate360?: boolean,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    *   spacing = the nominal drone spacing in meters (the median
    *   nearest-neighbour distance maps to this); takeoffSpacing = the
@@ -538,6 +582,11 @@ var WhenWhereSkyc = (function () {
     // The opt-in light pulse, on any shape: the lights breathe on the
     // chosen period. Off by default.
     var lightPulse = !!options.lightPulse;
+    // The opt-in 360 rotation, on any shape: the formation yaws one
+    // full turn per 30s of hold. Off by default. It composes with the
+    // shape effects (the star's size pulse, the finale's in-plane
+    // spin) — the yaw is applied after them.
+    var yaws = !!options.rotate360;
     var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
     var stats = nearestNeighbourStats(pts);
     var scale = options.spacing / stats.median;
@@ -621,16 +670,25 @@ var WhenWhereSkyc = (function () {
       // unrotated formation when the hold is a whole number of turns,
       // so takeoff and landing stay straight lines from the design.
       var holdPoints = [];
-      if (rotates) {
-        for (var ht = 0; ht < options.holdSeconds; ht += ROTATION_STEP_SECONDS) {
-          holdPoints.push([takeoff + ht, rotateFormationPoint(pos, options.altitude, rotationAngle(ht)), []]);
+      if (rotates || sizePulses || yaws) {
+        // Any time-varying effect needs a waypoint every second: the
+        // finale's in-plane spin, the star's size pulse, the 360 yaw,
+        // or any combination. The shape effect runs first, the yaw
+        // after it. The first and last hold points are the unrotated
+        // formation when the hold is a whole number of turns, so
+        // takeoff and landing stay straight lines from the design.
+        for (var ht = 0; ht < options.holdSeconds; ht += 1) {
+          var hp = pos;
+          if (rotates) hp = rotateFormationPoint(hp, options.altitude, rotationAngle(ht));
+          else if (sizePulses) hp = scaleFormationPoint(hp, options.altitude, sizePulseFactor(ht));
+          if (yaws) hp = yawRotatePoint(hp, options.altitude, yawAngle(ht));
+          holdPoints.push([takeoff + ht, hp, []]);
         }
-        holdPoints.push([takeoff + options.holdSeconds, rotateFormationPoint(pos, options.altitude, rotationAngle(options.holdSeconds)), []]);
-      } else if (sizePulses) {
-        for (var ht2 = 0; ht2 < options.holdSeconds; ht2 += SIZE_PULSE_STEP_SECONDS) {
-          holdPoints.push([takeoff + ht2, scaleFormationPoint(pos, options.altitude, sizePulseFactor(ht2)), []]);
-        }
-        holdPoints.push([takeoff + options.holdSeconds, scaleFormationPoint(pos, options.altitude, sizePulseFactor(options.holdSeconds)), []]);
+        var hpEnd = pos;
+        if (rotates) hpEnd = rotateFormationPoint(hpEnd, options.altitude, rotationAngle(options.holdSeconds));
+        else if (sizePulses) hpEnd = scaleFormationPoint(hpEnd, options.altitude, sizePulseFactor(options.holdSeconds));
+        if (yaws) hpEnd = yawRotatePoint(hpEnd, options.altitude, yawAngle(options.holdSeconds));
+        holdPoints.push([takeoff + options.holdSeconds, hpEnd, []]);
       } else {
         holdPoints.push([takeoff, pos, []], [takeoff + options.holdSeconds, pos, []]);
       }
@@ -724,7 +782,7 @@ var WhenWhereSkyc = (function () {
    * the grid, ready to download.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
-   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number, rotate360?: boolean,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @returns {{ bytes: Uint8Array<ArrayBuffer>, filename: string, stats: { scale: number, width: number, height: number, minSpacing: number, medianSpacing: number, drones: number, totalSeconds: number, gridCols: number, gridRows: number, minHeight: number, maxHeight: number, gridSpacing: number, gridWidth: number, gridDepth: number } }}
    */
@@ -749,7 +807,7 @@ var WhenWhereSkyc = (function () {
    * .skyc ledctrl bytecode, not for exchange files.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
-   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number, rotate360?: boolean,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @returns {{ bytes: Uint8Array<ArrayBuffer>, filename: string, stats: { scale: number, width: number, height: number, minSpacing: number, medianSpacing: number, drones: number, totalSeconds: number, gridCols: number, gridRows: number, minHeight: number, maxHeight: number, gridSpacing: number, gridWidth: number, gridDepth: number } }}
    */
@@ -819,7 +877,7 @@ var WhenWhereSkyc = (function () {
    * the error is centimetres.
    * @param {{ name: string, points: { x: number, y: number, c?: string }[], shape?: string }} design
    * @param {{ spacing: number, takeoffSpacing?: number, altitude: number, holdSeconds: number,
-   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number,
+   *   lightPulse?: boolean, lightPulsePeriodSeconds?: number, rotate360?: boolean,
    *   title?: string, separatePoints: (pts: { x: number, y: number, c?: string }[], minDist: number) => { x: number, y: number, c?: string }[] }} options
    * @param {{ latitude: number, longitude: number, orientationDegrees?: number }} venue
    *   The venue's home position (decimal degrees) and the show's

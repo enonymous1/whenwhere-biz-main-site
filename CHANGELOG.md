@@ -4,6 +4,45 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Hearts really interlock, plus a 360° rotation toggle — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The Interlocking hearts did not actually interlock: the
+  two outlines crossed only once (probed 2026-11-18), so the left heart
+  alone carried a gap and they merely touched. The diagonal layout
+  (left up, right down, tilted in) was the cause. The hearts now sit
+  side by side at the same height, upright, which gives two crossings
+  (top and bottom of the overlap) and the gaps alternate — left under
+  at the top, right under at the bottom — so they weave like two chain
+  links. Measured: left heart one 63px gap at the top crossing, right
+  heart one 77px gap at the bottom crossing, closest pair 2.119m.
+  The picture is wider and shorter now (84.0 × 39.3m, was 70.2 ×
+  52.4m), height range 17.5–56.8m (was 12.5–64.9m), still well clear
+  of the ground and the ceiling. The README hearts still was re-shot
+  from the new shape. The geometry test now asserts one gap per heart
+  at different crossings, and the skyc2 bbox-centre tolerance is 4m
+  (a heart is asymmetric — the tip reaches further down than the lobes
+  reach up — so the centre sits ~2.9m below the centre altitude).
+- 2026-11-28 — New opt-in effect, on any formation: "Rotate 360°
+  during the hold". The formation turns one full revolution around
+  the vertical axis through its centre (12°/s, 1s trajectory
+  waypoints), so the audience sees the front, then the edge, then the
+  back, then the front again, while the show stays in one place. The
+  picture stays upright the whole time — unlike the Grand finale's
+  in-plane wheel spin — so it works on hearts, rings, the glass and
+  words. A yaw is a rigid move, so heights and drone-to-drone
+  distances are unchanged (the stats are the static range), and it
+  composes with the Starburst's size pulse, the finale's own spin and
+  the light pulse. Off by default; the hold starts and ends at the
+  design pose (a 30s hold is exactly one turn). Workbench checkbox
+  (exported into the .skyc, CSV and KMZ) and a matching toggle in the
+  3D preview for trying it out.
+- 2026-11-28 — The geometry test no longer depends on Google Fonts
+  loading: it blocks the fonts domains and navigates after the block
+  is in place. A hanging fonts stylesheet precedes the scripts, so a
+  classic script waits for it and studio.js never runs — on this box
+  direct egress fails, so the test never saw geometry. The smoke
+  tests keep the real fonts load.
+
 ## Preview names, dropdown styling, bigger Starburst pulse, distinct colours — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The 3D preview called the wine-glass shape "Hourglass"

@@ -369,9 +369,9 @@ async function main() {
     check('exported show: no two drones share a formation position', showObj.uniqueFormation === 80);
     check('exported show: takeoff grid min 2D distance is 1m (the split takeoff spacing, >= 0.4m Live outdoor threshold)', Math.abs(showObj.minTakeoff2D - 1) < 0.001);
     check('exported show: tight 1m takeoff grid, 8x8m footprint, formation spacing still 3m', showObj.gridSpacing === 1 && showObj.gridWidth === 8 && showObj.gridDepth === 8 && showObj.medianSpacing === 3);
-    check('exported show: validation declares 120m ceiling, minNavAltitude = lowest drone (12.5m), minDistance = half spacing (1.5m)',
-      showObj.validationMaxAltitude === 120 && showObj.validationMinNavAltitude === 12.5 && showObj.validationMinDistance === 1.5);
-    check('exported show: height range 12.5-64.9m above ground (matches Live max AHL)', Math.abs(showObj.minHeight - 12.5) < 0.1 && Math.abs(showObj.maxHeight - 64.9) < 0.1);
+    check('exported show: validation declares 120m ceiling, minNavAltitude = lowest drone (17.5m), minDistance = half spacing (1.5m)',
+      showObj.validationMaxAltitude === 120 && showObj.validationMinNavAltitude === 17.5 && showObj.validationMinDistance === 1.5);
+    check('exported show: height range 17.5-56.8m above ground (matches Live max AHL)', Math.abs(showObj.minHeight - 17.5) < 0.1 && Math.abs(showObj.maxHeight - 56.8) < 0.1);
     check('exported show: home is the ground takeoff slot, first point is the last', showObj.homeIsFirst === true && showObj.firstIsLast === true && showObj.firstOnGround === true);
     check('exported show: min spacing >= 1.5m, median 3m', showObj.minSpacing >= 1.5 && showObj.medianSpacing === 3);
     // CSV export: one file per drone, 1s samples, lights off until in

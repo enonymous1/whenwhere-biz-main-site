@@ -70,6 +70,7 @@ function loadDesign(GEO) {
         holdSeconds: saved.options.holdSeconds,
         lightPulse: !!saved.options.lightPulse,
         lightPulsePeriodSeconds: saved.options.lightPulsePeriodSeconds || 4,
+        rotate360: !!saved.options.rotate360,
         separatePoints: GEO.separatePoints,
       },
       shape: shape,
@@ -78,7 +79,7 @@ function loadDesign(GEO) {
   }
   return {
     design: { name: 'Interlocking hearts', points: GEO.heartPair(WHENWHERE_CONFIG.FLEET.heart) },
-    options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, separatePoints: GEO.separatePoints },
+    options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, rotate360: false, separatePoints: GEO.separatePoints },
     shape: 'heart',
     fromSaved: false,
   };
@@ -347,6 +348,7 @@ function main() {
   var altRange = document.getElementById('altRange');
   var altValue = document.getElementById('altValue');
   var pulseCheck = document.getElementById('pulseCheck');
+  var rotateCheck = document.getElementById('rotateCheck');
   var pulsePeriodRange = document.getElementById('pulsePeriodRange');
   var pulsePeriodValue = document.getElementById('pulsePeriodValue');
   var previewWarning = document.getElementById('previewWarning');
@@ -914,6 +916,19 @@ function main() {
     pulseTimer = setTimeout(function () { setLightPulse(pulseCheck.checked, period); }, 150);
   });
 
+  // The 360 rotation toggle: same pattern as the light pulse — it
+  // starts at whatever the workbench saved (or off, for the demo and
+  // old saves). Flipping it rebuilds the show with the yaw on or off.
+  // This only changes the preview — the workbench holds the setting
+  // that gets exported.
+  function setRotation(enabled) {
+    currentOptions.rotate360 = !!enabled;
+    rotateCheck.checked = currentOptions.rotate360;
+    buildShowState(currentDesign);
+  }
+  rotateCheck.checked = !!currentOptions.rotate360;
+  rotateCheck.addEventListener('change', function () { setRotation(rotateCheck.checked); });
+
   // Exposed for tests: the show, the current time, and the camera.
   window.WHENWHERE = window.WHENWHERE || {};
   window.WHENWHERE.preview3d = {
@@ -937,6 +952,8 @@ function main() {
     setAltitude: setAltitude,
     get lightPulse() { return !!currentOptions.lightPulse; },
     setLightPulse: setLightPulse,
+    get rotate360() { return !!currentOptions.rotate360; },
+    setRotation: setRotation,
     sampleDrone: sampleDrone,
     panBy: panBy,
     zoomBy: zoomBy,

@@ -14,12 +14,14 @@
 // What the assertions guard:
 // - resampleRuns never interpolates across a break: points from two
 //   segments separated by a gap stay out of the gap entirely.
-// - The interlock: in the current layout the two hearts cross ONCE
-//   (probed 2026-11-18 — the review guessed two, the code finds one).
-//   The left heart carries the gap at that crossing (exactly one jump
-//   over 25px between consecutive points) and the gap sits on the right
-//   heart's outline (nearest right point to the gap's midpoint is a few
-//   px away); the right heart runs continuous through it. The 25px
+// - The interlock: the two hearts cross TWICE (top and bottom of the
+//   overlap, probed 2026-11-28 — the old diagonal layout crossed once
+//   and only the left heart carried a gap, so they merely touched).
+//   Each heart carries exactly one gap (one jump over 25px between
+//   consecutive points), at a different crossing: the left gap sits on
+//   the right heart's outline at the top crossing and the right gap
+//   sits on the left heart's outline at the bottom one, so they weave
+//   — left under at the top, right under at the bottom. The 25px
 //   threshold separates a real gap from normal resample spacing (~15px
 //   at 80 drones); at small counts (37) normal spacing exceeds it, so
 //   the jump assertions only run at 80 and 200.
@@ -135,26 +137,40 @@ const ASSERTIONS = `(() => {
   check('heartPair(37) returns exactly 37', g.heartPair(37).length === 37, g.heartPair(37).length);
   check('heartPair(200) returns exactly 200', g.heartPair(200).length === 200, g.heartPair(200).length);
 
-  // The interlock, at the shipped size: one crossing, carried as a gap
-  // in the left heart only. The right heart runs continuous through it.
+  // The interlock, at the shipped size: two crossings, one gap in
+  // each heart, at different crossings (the weave). Each gap's midpoint
+  // sits on the other heart's outline.
   const hp80 = g.heartPair(80);
   const left80 = hp80.slice(0, 40), right80 = hp80.slice(40);
   const leftJumps = jumpsOver(left80, 25), rightJumps = jumpsOver(right80, 25);
   check('heartPair(80): left heart has exactly one gap', leftJumps.length === 1, JSON.stringify(leftJumps));
-  check('heartPair(80): right heart has no gap', rightJumps.length === 0, JSON.stringify(rightJumps));
+  check('heartPair(80): right heart has exactly one gap', rightJumps.length === 1, JSON.stringify(rightJumps));
+  const gapMid = (arr, jump) => { const a = arr[jump.i - 1], b = arr[jump.i]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   if (leftJumps.length === 1) {
-    const a = left80[leftJumps[0].i - 1], b = left80[leftJumps[0].i];
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const nearest = Math.min(...right80.map((p) => dist(p, mid)));
+    const nearest = Math.min(...right80.map((p) => dist(p, gapMid(left80, leftJumps[0]))));
     check('heartPair(80): the left gap sits on the right heart', nearest < 30, Math.round(nearest * 10) / 10 + 'px');
   } else {
     check('heartPair(80): the left gap sits on the right heart', false, 'no single gap to measure from');
   }
+  if (rightJumps.length === 1) {
+    const nearest = Math.min(...left80.map((p) => dist(p, gapMid(right80, rightJumps[0]))));
+    check('heartPair(80): the right gap sits on the left heart', nearest < 30, Math.round(nearest * 10) / 10 + 'px');
+  } else {
+    check('heartPair(80): the right gap sits on the left heart', false, 'no single gap to measure from');
+  }
+  if (leftJumps.length === 1 && rightJumps.length === 1) {
+    // The gaps are at different crossings: the left gap is the top
+    // one (left under at the top), the right gap the bottom one.
+    const lm = gapMid(left80, leftJumps[0]), rm = gapMid(right80, rightJumps[0]);
+    check('heartPair(80): the gaps are at different crossings (left gap above the right gap)', lm.y < rm.y - 20, 'left y=' + Math.round(lm.y) + ' right y=' + Math.round(rm.y));
+  } else {
+    check('heartPair(80): the gaps are at different crossings (left gap above the right gap)', false, 'no single gap per heart to measure from');
+  }
   check('heartPair(80): all points inside the 900x732 canvas', inCanvas(hp80), hp80.length + ' points');
-  // Same single-gap pattern at 200 drones, so it is not a coincidence of 80.
+  // Same two-gap pattern at 200 drones, so it is not a coincidence of 80.
   const hp200 = g.heartPair(200);
-  check('heartPair(200): one gap in the left heart, none in the right',
-    jumpsOver(hp200.slice(0, 100), 25).length === 1 && jumpsOver(hp200.slice(100), 25).length === 0,
+  check('heartPair(200): one gap in each heart',
+    jumpsOver(hp200.slice(0, 100), 25).length === 1 && jumpsOver(hp200.slice(100), 25).length === 1,
     'left ' + JSON.stringify(jumpsOver(hp200.slice(0, 100), 25)) + ' right ' + JSON.stringify(jumpsOver(hp200.slice(100), 25)));
 
   // thinUniform: exactly the target, drawn from the input, no duplicates;
@@ -339,9 +355,11 @@ async function main() {
   let count = 0;
   try {
     await waitForEndpoint(`http://127.0.0.1:${port}/json/version`, child, () => stderrText);
-    // Open the page as a new target.
+    // Open a blank target first: the fonts block below has to be in
+    // place before the page navigates, or the fonts request is already
+    // hanging and the block cannot stop it.
     const target = await (await fetch(
-      `http://127.0.0.1:${port}/json/new?${encodeURIComponent(pathToFileURL(PAGE).href)}`,
+      `http://127.0.0.1:${port}/json/new?${encodeURIComponent('about:blank')}`,
       { method: 'PUT' },
     )).json();
     const ws = new WebSocket(target.webSocketDebuggerUrl);
@@ -367,6 +385,16 @@ async function main() {
     };
     await send('Runtime.enable');
     await send('Page.enable');
+    // The page's Google Fonts stylesheet precedes the scripts, so a
+    // hanging fonts request blocks studio.js (a classic script waits
+    // for earlier stylesheets) and geometry never appears. The
+    // assertions do not need fonts at all, so block them: the
+    // stylesheet fails fast instead of hanging, on this box (direct
+    // egress fails, no proxy in this launch) and anywhere else the
+    // fonts CDN is slow. The smoke tests keep the real fonts load.
+    await send('Network.enable');
+    await send('Network.setBlockedURLs', { urls: ['*fonts.googleapis.com*', '*fonts.gstatic.com*'] });
+    await send('Page.navigate', { url: pathToFileURL(PAGE).href });
     // Collect page errors from the start.
     await evaluate(`window.__errors = [];
       window.addEventListener('error', (e) => window.__errors.push(String(e.message)));`);

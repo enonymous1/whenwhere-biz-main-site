@@ -146,16 +146,21 @@ var WhenWhereGeometry = (function () {
       runs.forEach(function (r, i) { out = out.concat(resample(r, shares[i])); });
       return out;
     }
-    /** Two interlocking hearts, tilted toward each other on a diagonal.
+    /** Two interlocking hearts, side by side at the same height.
         @param {number} n - total drones across both hearts.
         @returns {Point[]} n points (left heart + right heart); the under-heart alternates at each crossing, and the crossings are real gaps, not interpolated dots. */
     function heartPair(n) {
       var s = 100;
-      function tilt(dense, cx, cy, a) { var co = Math.cos(a), si = Math.sin(a); return dense.map(function (p) { var dx = p.x-cx, dy = p.y-cy; return { x: cx+dx*co-dy*si, y: cy+dx*si+dy*co }; }); }
-      // diagonal, leaning into each other: left heart up-left, right heart down-right
-      var cA = { x: W*.42, y: H*.45 }, cB = { x: W*.58, y: H*.55 };
-      var dA = tilt(heartDense(cA.x, cA.y, s), cA.x, cA.y, .18);
-      var dB = tilt(heartDense(cB.x, cB.y, s), cB.x, cB.y, -.18);
+      // Side by side at the same height, upright: that gives TWO
+      // crossings (top and bottom of the overlap), and the alternating
+      // gaps weave them — left under at the top, right under at the
+      // bottom — so they read as linked, like two chain links. The
+      // old diagonal (left up, right down, tilted in) gave only ONE
+      // crossing, so there was nothing to alternate and the hearts
+      // just touched instead of interlocking.
+      var cA = { x: W*.42, y: H*.5 }, cB = { x: W*.58, y: H*.5 };
+      var dA = heartDense(cA.x, cA.y, s);
+      var dB = heartDense(cB.x, cB.y, s);
       function nearest(p, arr) { var m = Infinity; for (var i = 0; i < arr.length; i++) { var d = (p.x-arr[i].x)*(p.x-arr[i].x) + (p.y-arr[i].y)*(p.y-arr[i].y); if (d < m) m = d; } return Math.sqrt(m); }
       function centroid(list) { if (!list.length) return null; var sx = 0, sy = 0; list.forEach(function (p) { sx += p.x; sy += p.y; }); return { x: sx/list.length, y: sy/list.length }; }
       // crossings, in order along dA: consecutive dA points near dB form one cluster

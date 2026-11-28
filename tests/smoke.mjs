@@ -161,14 +161,14 @@ async function main() {
       }
     }
     // Compliance line (rules.js): the hearts at the reference scale
-    // (3m spacing, 40m centre altitude) top out at 64.9m with a
+    // (3m spacing, 40m centre altitude) top out at 56.8m with a
     // 2.024m closest pair — inside the 120m FAA ceiling.
     const rules = await evaluate(`(function () {
       document.querySelector('[data-shape="heart"]').click();
       return document.getElementById('skyRules').textContent;
     })()`);
-    if (!rules.includes('highest drone 64.9m') || !rules.includes('closest pair 2.024m') || !rules.includes('Inside the 120m FAA ceiling')) {
-      failures.push(`compliance line: expected "highest drone 64.9m" + "closest pair 2.024m" + "Inside the 120m FAA ceiling", got "${rules}"`);
+    if (!rules.includes('highest drone 56.8m') || !rules.includes('closest pair 2.119m') || !rules.includes('Inside the 120m FAA ceiling')) {
+      failures.push(`compliance line: expected "highest drone 56.8m" + "closest pair 2.119m" + "Inside the 120m FAA ceiling", got "${rules}"`);
     }
     // Words are typed, not clicked: the word shape is activated once,
     // then each word is set + an 'input' event is dispatched, which is

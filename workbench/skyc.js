@@ -142,14 +142,18 @@ var WhenWhereSkyc = (function () {
    * and the preview's ground warning is computed from that swept
    * range, so a too-low altitude still warns).
    *
-   * Size pulse: the Starburst swells to 5% bigger than its design size
+   * Size pulse: the Starburst swells to 12% bigger than its design size
    * and back, on a 5s period, sampled as trajectory waypoints every 1s.
    * The design size is the SMALLEST the formation ever is — the pulse
    * only grows — so the drone spacing never dips below the design
    * value (no closest-pair warning from the pulse) and the swept range
-   * is just the static range scaled by up to 1.05 (the star's 11.2-68.8m
-   * becomes 9.8-70.2m at the default altitude, still well clear of the
-   * ground and the ceiling). The 5s period divides every hold the UI
+   * is just the static range scaled by up to 1.12 (the star's 11.2-68.8m
+   * becomes 7.7-72.3m at the default altitude, still well clear of the
+   * ground and the ceiling). A shrink below the design size is not
+   * possible at this count: the design closest pair is pinned at
+   * exactly 1.5m (70-120 drones), so any collapse would fly the drones
+   * closer than the rule allows — and the stats use the design spacing,
+   * so it would not even warn. The 5s period divides every hold the UI
    * offers (multiples of 5s), so the hold starts and ends at the design
    * size and the takeoff and landing are from the design pose.
    */
@@ -157,7 +161,7 @@ var WhenWhereSkyc = (function () {
   var ROTATION_STEP_SECONDS = 1;
   var SIZE_PULSE_PERIOD_SECONDS = 5;
   var SIZE_PULSE_STEP_SECONDS = 1;
-  var SIZE_PULSE_MAX = 0.05;
+  var SIZE_PULSE_MAX = 0.12;
   var PULSE_MIN = 0.4;
   var LIGHT_PULSE_PERIOD_DEFAULT = 4;
   var LIGHT_PULSE_PERIOD_MIN = 3;

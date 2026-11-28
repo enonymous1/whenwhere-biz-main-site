@@ -25,7 +25,9 @@
     .slider-row{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
     .slider-row[hidden]{display:none}
     .slider-row input[type="range"]{flex:1;min-width:160px;accent-color:var(--gold-bright)}
-    .slider-row select{flex:1;min-width:160px}
+    .slider-row select{flex:1;min-width:160px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+    .slider-row select:hover{border-color:var(--gold-bright)}
+    .slider-row select:focus-visible{outline:2px solid var(--gold-bright);outline-offset:1px}
     .slider-row .slider-value{font-variant-numeric:tabular-nums;white-space:nowrap}
     .preview-warning{color:#ff8f8f;font-size:.9rem;margin:6px 0}
     .preview-warning[hidden]{display:none}
@@ -100,8 +102,8 @@
       <select id="shapeSelect" aria-label="Choose a show">
         <option value="" disabled>Choose a show…</option>
         <option value="heart">Interlocking hearts</option>
-        <option value="rings">Rings</option>
-        <option value="glass">Hourglass</option>
+        <option value="rings">Wedding rings</option>
+        <option value="glass">Wine glass</option>
         <option value="star">Starburst</option>
         <option value="finale">Grand finale</option>
       </select>

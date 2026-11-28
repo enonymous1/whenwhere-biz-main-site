@@ -4,6 +4,34 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Preview names, dropdown styling, bigger Starburst pulse, distinct colours — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The 3D preview called the wine-glass shape "Hourglass"
+  (and the rings "Rings") while the studio and the workbench call them
+  "Wine glass" and "Wedding rings" — the preview's own SHAPE_NAMES
+  map. It now uses the site's names everywhere (title, dropdown,
+  shape picker). The Show dropdown itself was the browser's default
+  grey box; it now uses the page theme (surface background, ink text,
+  line border, gold hover/focus), in both light and dark.
+- 2026-11-28 — The Starburst pulse is bigger: it swells to 12% over
+  its design size (was 5%), more than twice the swing, still grow-only
+  on a 5s period. A shrink below the design size is not possible at
+  this count — the design closest pair is pinned at exactly 1.5m from
+  70–120 drones (measured), so any collapse would fly the drones
+  closer than the rule allows, and the stats use the design spacing so
+  it would not even warn; fewer drones do not help until 60 (closest
+  pair 2.29m). Swept range now 7.7–72.3m (was 9.8–70.2m), still well
+  clear of the ground and the ceiling at the default altitude, closest
+  pair still exactly 1.5m.
+- 2026-11-28 — The Starburst and the Grand finale had the same generic
+  palette (gold, pink, blue, white). Each has its own now: the
+  Starburst is gold (gold, pale gold, amber, white) and the Grand
+  finale is a firework (red, white, blue, gold). The preview also had
+  a colour gap: opening it straight on the hearts demo and picking
+  another show from the dropdown left the fresh points white, because
+  there was no saved palette to cycle. It now falls back to the picked
+  shape's own palette, so the hourglass is blue/green instead of white.
+
 ## Grand finale rebalanced: spokes over rings — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The Grand finale's parts are rebalanced so the spokes

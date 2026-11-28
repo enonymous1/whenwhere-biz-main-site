@@ -32,9 +32,9 @@ var WHENWHERE_CONFIG = {
     heart: ['#ff7d9c', '#ff4d6d', '#ffb3c1', '#ffffff'],
     rings: ['#ffd166', '#e3b356', '#fff3c4', '#ffffff'],
     glass: ['#8fd8ff', '#bfe9ff', '#ffffff', '#7dffcb'],
-    star: ['#ffd166', '#ff7d9c', '#8fd8ff', '#ffffff'],
+    star: ['#ffd166', '#ffea9e', '#ffb36b', '#ffffff'],
     word: ['#ffd166', '#ffffff', '#e3b356'],
-    finale: ['#ffd166', '#ff7d9c', '#8fd8ff', '#ffffff']
+    finale: ['#ff5a5a', '#ffffff', '#8fd8ff', '#ffd166']
   },
 
   // Re-send cooldown: one inquiry per browser per 5 minutes (the

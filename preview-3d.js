@@ -121,7 +121,7 @@ function main() {
     star: GEO.starPts, finale: GEO.finalePts,
   };
   var SHAPE_NAMES = {
-    heart: 'Interlocking hearts', rings: 'Rings', glass: 'Hourglass',
+    heart: 'Interlocking hearts', rings: 'Wedding rings', glass: 'Wine glass',
     star: 'Starburst', finale: 'Grand finale',
   };
   var shape = loaded.shape;
@@ -333,8 +333,12 @@ function main() {
     if (!countPalette.length) countPalette = ['#ffffff'];
   }
   function colourPoints(pts) {
-    if (!countPalette) return; // hearts colour themselves
-    pts.forEach(function (p, i) { p.c = countPalette[i % countPalette.length]; });
+    // The saved palette, as loaded — a workbench palette override
+    // included. When the loaded design is the hearts demo, there is
+    // no saved palette (hearts colour themselves), so fresh points
+    // would stay white; fall back to the shape's own palette instead.
+    var palette = countPalette || (shape && WHENWHERE_CONFIG.PALETTES[shape]) || ['#ffffff'];
+    pts.forEach(function (p, i) { p.c = palette[i % palette.length]; });
   }
   var shapeSelect = document.getElementById('shapeSelect');
   var countRow = document.getElementById('countRow');

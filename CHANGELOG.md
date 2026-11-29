@@ -4,6 +4,24 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Mobile calendar labels shorten — 2026-11-29 (no version bump)
+
+- 2026-11-29 — On phones the calendar's per-cell status read
+  "AVAILABLE" and lost its final E at the cell edge (same on the
+  main site — fixed in both). Measured at 390 px: the cell's text
+  box is 36 px wide, "AVAILABLE" is 46 px, and no readable size
+  fits it (7.2 px still measures 37 px; "Booked" clips by 1 px
+  too). So each cell now renders a full and a short label and the
+  ≤620 px query shows the short one: "Avail." / "Hold" / "Booked",
+  with the cell padding 3 px → 2 px and the grid gap 3 px → 2 px
+  for a little more room. Desktop is unchanged ("Available"), the
+  detail panel and the cell's aria-label keep the full word, and
+  the legend above the grid still spells it out. Verified on both
+  sites at 360/375/390 px: every label fits, short label shown;
+  desktop shows the full label. The calendar harness now reads the
+  full-label span and polls for the smooth scroll instead of a
+  fixed 900 ms sleep (that sleep flaked once under load).
+
 ## Availability calendar, ported from the main site — 2026-11-29 (no version bump)
 
 - 2026-11-29 — The main site's availability calendar now lives on the

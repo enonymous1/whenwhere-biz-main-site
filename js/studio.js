@@ -990,6 +990,12 @@ function parseCSV(text) {
     function pad(n) { return String(n).padStart(2, "0"); }
     function key(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
     function label(s) { return s === "booked" ? "Booked" : s === "hold" ? "On hold" : "Available"; }
+    /* Short form for the cell's micro-label on phones (≤620px): the
+       full "Available" is 46px in a 36px box at 390px, and no
+       readable size fits it — 7.2px still measures 37px. "Booked"
+       clips by 1px too. The detail panel and aria-label keep the
+       full word; only the cell's visible label shortens. */
+    function shortLabel(s) { return s === "booked" ? "Booked" : s === "hold" ? "Hold" : "Avail."; }
     function entry(k) { return data[k] || { s: "available", n: "Available — no hold or booking on this date." }; }
     function fmtLong(y, m, d) { return DAYS[new Date(y, m, d).getDay()] + " " + d + " " + MONTHS[m] + " " + y; }
     function escHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -1088,7 +1094,7 @@ function parseCSV(text) {
                 }
                 var esc = function (t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
                 b.setAttribute('aria-label', fmtLong(y, m, d) + ", " + label(e.s) + (isPast ? ", past date" : "") + (cellNote ? ", " + cellNote : ""));
-                b.innerHTML = '<span class="dnum">' + d + '</span>' + (cellNote ? '<span class="dnote">' + esc(cellNote) + '</span>' : '') + '<span class="dstat">' + label(e.s) + '</span>';
+                b.innerHTML = '<span class="dnum">' + d + '</span>' + (cellNote ? '<span class="dnote">' + esc(cellNote) + '</span>' : '') + '<span class="dstat"><span class="dstat-full">' + label(e.s) + '</span><span class="dstat-short">' + shortLabel(e.s) + '</span></span>';
                 grid.appendChild(b);
             })(d);
         }

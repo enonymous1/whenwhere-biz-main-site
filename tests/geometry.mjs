@@ -407,6 +407,28 @@ const ASSERTIONS = `(() => {
   check('treePts: no two drones share a spot (min pair 8px+)',
     treeMin >= 8, Math.round(treeMin * 10) / 10 + 'px');
 
+  // garlandTreePts: the plain tree (the first 70 points, identical
+  // to treePts(70)) plus warm-white light strings draped from the
+  // three tier ledges. The swags cross the tier slants near their
+  // ends, so a garland dot used to land 3.28px from an outline dot —
+  // colliding dots are nudged straight down onto the tree face, and
+  // the tree itself is never moved.
+  const gar100 = g.garlandTreePts(100);
+  check('garlandTreePts(100) returns 100 points', gar100.length === 100, gar100.length);
+  check('garlandTreePts points stay inside the canvas', inCanvas(gar100), 'all inside');
+  check('garlandTreePts: the first 70 points are the plain tree',
+    gar100.slice(0, 70).every((p, i) => p.x === tree70[i].x && p.y === tree70[i].y && p.c === tree70[i].c),
+    'first 70 match treePts(70)');
+  check('garlandTreePts: 30 garland dots in warm white / gold / white',
+    gar100.slice(70).length === 30 && gar100.slice(70).every((p) => ['#fff3c4', '#ffd166', '#ffffff'].indexOf(p.c) !== -1),
+    gar100.slice(70).filter((p) => ['#fff3c4', '#ffd166', '#ffffff'].indexOf(p.c) === -1).length + ' other-coloured');
+  check('garlandTreePts: each swag sags below its ledge',
+    [260, 390, 520].every((ledge) => gar100.slice(70).some((p) => p.y > ledge + 20 && p.y < ledge + 60)),
+    gar100.slice(70).map((p) => Math.round(p.y)).join(','));
+  const garMin = (function () { let m = Infinity; for (let i = 0; i < gar100.length; i++) for (let j = i + 1; j < gar100.length; j++) m = Math.min(m, dist(gar100[i], gar100[j])); return m; })();
+  check('garlandTreePts: no two drones share a spot (min pair 8px+)',
+    garMin >= 8, Math.round(garMin * 10) / 10 + 'px');
+
   // snowflakePts: six arms, each a stem with three pairs of
   // branches. Points sit at segment midpoints, never on a shared
   // endpoint — the first version let resampleRuns thin dense

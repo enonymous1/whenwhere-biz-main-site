@@ -18,7 +18,7 @@ var WHENWHERE_CONFIG = {
     INQUIRY_ENDPOINT: 'https://script.google.com/macros/s/AKfycbxGXFDzmwqyUB3vUu-pex2y6VfSR27AMCUbZffagkcWP0SiOaI_IUml0viK1ScUeOE1/exec',
     // Drones per formation. The buttons and the count labels read
     // these, so they can never drift from the real counts.
-    FLEET: { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, snowflake: 130 },
+    FLEET: { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, garland: 100, snowflake: 130 },
     // Colours per formation (COLORS is the fallback when a shape has
     // no palette of its own).
     COLORS: ['#ffd166', '#8fd8ff', '#ff7d9c', '#7dffcb', '#c9a7ff', '#ffffff', '#ffb36b'],
@@ -30,6 +30,7 @@ var WHENWHERE_CONFIG = {
         word: ['#ffd166', '#ffffff', '#e3b356'],
         finale: ['#ff5a5a', '#ffffff', '#8fd8ff', '#ffd166'],
         tree: ['#2fae5f', '#37c978', '#ffd166', '#ff5a5a', '#ffffff'],
+        garland: ['#fff3c4', '#ffd166', '#ffffff'],
         snowflake: ['#bfe9ff', '#8fd8ff', '#ffffff', '#d8f0ff']
     },
     // Re-send cooldown: one inquiry per browser per 5 minutes (the

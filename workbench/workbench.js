@@ -31,7 +31,7 @@ if (!RULES) {
     // The formation geometry, bound to this canvas (900x732, the same
     // dimensions as the drone page, so a design here is the design there).
     var GEO = WhenWhereGeometry.create(W, H, PALETTES);
-    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, treePts = GEO.treePts, snowflakePts = GEO.snowflakePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
+    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, treePts = GEO.treePts, garlandTreePts = GEO.garlandTreePts, snowflakePts = GEO.snowflakePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
     var TUNING = GEO.tuning;
     var SHAPES = {
         heart: { name: 'Interlocking hearts', points: heartPair },
@@ -40,6 +40,7 @@ if (!RULES) {
         star: { name: 'Starburst', points: starPts },
         finale: { name: 'Grand finale', points: finalePts },
         tree: { name: 'Christmas tree', points: treePts },
+        garland: { name: 'Christmas tree — garland lights', points: garlandTreePts },
         snowflake: { name: 'Snowflake', points: snowflakePts }
     };
     // The palette override (null = the formation's own colours). When a
@@ -788,7 +789,7 @@ if (!RULES) {
     // Exposed for tests: the pure geometry, without the DOM, plus the
     // workbench's current design state.
     window.WHENWHERE = window.WHENWHERE || {};
-    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, treePts: GEO.treePts, snowflakePts: GEO.snowflakePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
+    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, treePts: GEO.treePts, garlandTreePts: GEO.garlandTreePts, snowflakePts: GEO.snowflakePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
     window.WHENWHERE.tuning = GEO.tuning;
     window.WHENWHERE.workbench = {
         get currentName() { return currentName; },

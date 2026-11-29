@@ -52,7 +52,7 @@ var ALT_MIN = 20;
 var ALT_MAX = 100;
 var ALT_STEP = 5;
 // The shapes the count slider can rebuild, by their saved key.
-var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'snowflake'];
+var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'garland', 'snowflake'];
 
 function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; options: WhenWhereSkycOptions; shape: string | null; fromSaved: boolean; word: WhenWhereWordSettings | null } {
   var saved = null;
@@ -133,12 +133,12 @@ function main(): void {
   var SHAPE_FNS = {
     heart: GEO.heartPair, rings: GEO.ringsPts, glass: GEO.glassPts,
     star: GEO.starPts, finale: GEO.finalePts,
-    tree: GEO.treePts, snowflake: GEO.snowflakePts,
+    tree: GEO.treePts, garland: GEO.garlandTreePts, snowflake: GEO.snowflakePts,
   };
   var SHAPE_NAMES = {
     heart: 'Interlocking hearts', rings: 'Wedding rings', glass: 'Wine glass',
     star: 'Starburst', finale: 'Grand finale',
-    tree: 'Christmas tree', snowflake: 'Snowflake',
+    tree: 'Christmas tree', garland: 'Christmas tree — garland lights', snowflake: 'Snowflake',
   };
   var shape = loaded.shape;
   // The display name of the show on screen — the loaded design's name
@@ -914,7 +914,7 @@ function main(): void {
     countValue.textContent = String(stats.drones);
   }
 
-  // ---- Show picker: switch to any of the seven built-in shows, or back to the words. ----
+  // ---- Show picker: switch to any of the eight built-in shows, or back to the words. ----
   // Each show opens at its designed fleet count; the altitude and the
   // timeline keep their place. Words have no shape key, so the picker
   // starts on "Your words" for them — picking a show replaces the
@@ -923,6 +923,11 @@ function main(): void {
   function setShape(newShape: string): void {
     if (!newShape) return;
     if (newShape === 'word') {
+      // The word box is the way in: picking "Your words" with no
+      // word design yet just reveals it (the sky keeps flying the
+      // current show) so the user can type one. With a design, it
+      // restores it, as before.
+      if (wordRow) wordRow.hidden = false;
       if (!wordDesign) return;
       shape = null;
       showName = wordDesign.name;
@@ -938,6 +943,7 @@ function main(): void {
     shapeSelect.value = newShape;
     setTitle('3D Preview — ' + showName);
     countRow.hidden = false;
+    if (wordRow) wordRow.hidden = true;
     // The saved palette belonged to the loaded formation, not to
     // this one — without the reset the new shape would fly in the
     // old shape's colours (a tree's greens on a snowflake).
@@ -957,8 +963,14 @@ function main(): void {
   // exactly as the export does.
   var wordInput = document.getElementById('wordInput') as HTMLInputElement;
   var wordShowBtn = document.getElementById('wordShowBtn') as HTMLButtonElement;
-  var wordOption = shapeSelect.querySelector('option[value="word"]') as HTMLOptionElement;
-  if (wordOption) wordOption.disabled = !wordDesign;
+  var wordRow = document.getElementById('wordRow');
+  // The word box only shows when words are the show on screen — a
+  // shape show has no use for it (it sat under every shape, as the
+  // Snowflake screenshot showed). Picking "Your words" reveals it;
+  // a loaded word design shows it from the start. The dropdown's
+  // "Your words" entry is never disabled now: it is the way to reach
+  // the box when no word design exists yet.
+  if (wordRow) wordRow.hidden = !(wordDesign && !shape);
   if (loaded.word) wordInput.value = loaded.word.text;
   function applyWordSettings(): void {
     var T = GEO.tuning;
@@ -1014,7 +1026,7 @@ function main(): void {
       var design = buildWordDesign(text);
       if (!design) return;
       wordDesign = design;
-      if (wordOption) wordOption.disabled = false;
+      if (wordRow) wordRow.hidden = false;
       shape = null;
       showName = design.name;
       shapeSelect.value = 'word';

@@ -4,6 +4,33 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Garland lights on the tree, and the word box hides for shapes — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The workbench gains a second tree version to demo
+  alongside the plain one: **Christmas tree — garland lights**
+  (100 drones — the plain 70-drone tree, star and ornaments included,
+  plus 30 warm-white/gold/white light strings draped from the three
+  tier ledges, 6/10/14 dots per swag; 117.85m wide × 95.852m tall on
+  the workbench canvas, 8–79.4m above ground, 47.7m wide × 71.4m tall
+  in the 3D preview, 90s, 4 trajectory points, takeoff grid 3m). The
+  swags are shallow parabolas hanging 14px below their ledges, inset
+  15px from the ledge corners; they cross the tier slants near their
+  ends, so a garland dot first landed 3.28px from an outline dot —
+  colliding dots are nudged straight down onto the tree face instead
+  (min pair now 10.1px), and the tree itself is never moved (the
+  first 70 points are bit-identical to the plain tree). It sits in
+  the picker right after the plain tree, and in the 3D preview's Show
+  dropdown, with the same 100-drone count on the slider.
+- 2026-11-28 — The 3D preview's **Your words** box and **Show my
+  words** button only show when words are the show on screen. They
+  sat under every shape (a Snowflake screenshot showed the box under
+  a shape that had nothing to do with it). Picking "Your words" in
+  the Show dropdown now reveals the box — the sky keeps flying the
+  current show until a message is submitted — and the dropdown entry
+  is never disabled: it is the way to reach the box when no word
+  design exists yet. A loaded word design still shows the box from
+  the start, and picking any shape hides it again.
+
 ## Winter formations in the workbench — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The workbench (not the main page) gains two seasonal

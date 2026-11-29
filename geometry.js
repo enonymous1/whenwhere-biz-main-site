@@ -343,6 +343,80 @@ var WhenWhereGeometry = (function () {
             return starPts.concat(bodyPts);
         }
         /**
+         * The garland tree: the plain Christmas tree (treePts(70), star
+         * and ornaments included) plus warm-white light strings draped
+         * from its three tier ledges — a second tree version to demo
+         * alongside the plain one. Each swag is a shallow parabola
+         * hanging a fixed drop below its ledge (so its end dots stay
+         * clear of the outline points on the ledge) with a sag on top,
+         * inset 15px from the ledge corners so it never touches them.
+         * Counts share by swag length (the snowflake pattern), points sit
+         * at segment midpoints. Colours are warm white / gold / white.
+         */
+        function garlandTreePts(n) {
+            if (n <= 70)
+                return treePts(n);
+            var tree = treePts(70);
+            var GARLAND = ['#fff3c4', '#ffd166', '#ffffff'];
+            var DROP = 14, SAG = 14, INSET = 15;
+            var swags = [
+                { y: 260, x1: 360 + INSET, x2: 540 - INSET, sag: SAG },
+                { y: 390, x1: 310 + INSET, x2: 590 - INSET, sag: SAG + 2 },
+                { y: 520, x1: 265 + INSET, x2: 635 - INSET, sag: SAG + 4 }
+            ];
+            var total = swags.reduce(function (s, g) { return s + (g.x2 - g.x1); }, 0);
+            var want = n - 70;
+            var counts = swags.map(function (g) { return Math.max(2, Math.round(want * (g.x2 - g.x1) / total)); });
+            var sum = counts.reduce(function (s, c) { return s + c; }, 0);
+            var order = swags.map(function (g, i) { return i; }).sort(function (a, b) { return (swags[b].x2 - swags[b].x1) - (swags[a].x2 - swags[a].x1); });
+            var i = 0, guard = 0;
+            while (sum < want && guard++ < 200) {
+                counts[order[i % order.length]]++;
+                sum++;
+                i++;
+            }
+            while (sum > want && guard++ < 200) {
+                var idx = order[i % order.length];
+                if (counts[idx] > 2) {
+                    counts[idx]--;
+                    sum--;
+                }
+                i++;
+            }
+            var garland = [];
+            swags.forEach(function (g, gi) {
+                for (var j = 0; j < counts[gi]; j++) {
+                    var t = (j + 0.5) / counts[gi];
+                    var p = {
+                        x: g.x1 + t * (g.x2 - g.x1),
+                        y: g.y + DROP + g.sag * 4 * t * (1 - t)
+                    };
+                    p.c = GARLAND[(garland.length) % GARLAND.length];
+                    garland.push(p);
+                }
+            });
+            // The swags cross the tier slants near their ends, so a garland
+            // dot can land within a few px of an outline dot on a slant
+            // (measured 3.28px on the middle swag). Nudge a colliding dot
+            // straight down — further onto the tree face, still reading as
+            // a draped light — until it clears 10px from every tree dot.
+            // The tree itself is never moved: it stays exactly treePts(70).
+            garland.forEach(function (p) {
+                var tries = 0;
+                var tooClose = function () {
+                    for (var k = 0; k < tree.length; k++) {
+                        var dx = p.x - tree[k].x, dy = p.y - tree[k].y;
+                        if (dx * dx + dy * dy < 100)
+                            return true;
+                    }
+                    return false;
+                };
+                while (tooClose() && tries++ < 5)
+                    p.y += 4;
+            });
+            return tree.concat(garland);
+        }
+        /**
          * The snowflake formation: six arms, each a stem with three pairs
          * of side branches (60 degrees off the stem, pointing outward).
          * Built as explicit segments with counts shared by length (the
@@ -801,6 +875,7 @@ var WhenWhereGeometry = (function () {
         return {
             heartPair: heartPair, ringsPts: ringsPts, glassPts: glassPts,
             starPts: starPts, finalePts: finalePts, treePts: treePts,
+            garlandTreePts: garlandTreePts,
             snowflakePts: snowflakePts, wordPoints: wordPoints,
             wordPointsDetailed: wordPointsDetailed,
             resample: resample, resampleRuns: resampleRuns,

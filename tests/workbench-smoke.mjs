@@ -27,7 +27,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PAGE = resolve(process.argv[2] || 'workbench/index.html');
-const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, snowflake: 130 };
+const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, garland: 100, snowflake: 130 };
 
 // CHROME_PATH wins, then PATH (browser-actions/setup-chrome in CI puts
 // a binary named `chrome` on PATH), then the usual install locations.
@@ -640,7 +640,7 @@ async function main() {
     console.error(`\n${failures.length} failure(s):\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('\nWorkbench smoke tests passed: 7 formations + word-only controls hide/show + words + multi-slide + example pills + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
+  console.log('\nWorkbench smoke tests passed: 8 formations + word-only controls hide/show + words + multi-slide + example pills + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
 }
 
 main();

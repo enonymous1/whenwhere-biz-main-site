@@ -72,7 +72,11 @@ gold, woven), the grand finale (twin rings + 12 spikes, slowly rotating),
 and your words (LOVE).*
 
 Word legibility is measured, not assumed: the minimum dots per letter and
-per word are recorded in [docs/readability-floor.md](docs/readability-floor.md). To play with the settings live, serve the repo
+per word are recorded in [docs/readability-floor.md](docs/readability-floor.md). Fleet sizes, crew
+rules, pricing, and the documented shows behind them are in
+[docs/small-and-mid-scale-drone-shows.md](docs/small-and-mid-scale-drone-shows.md) — a verified
+rewrite of a 2015–2026 research survey, with each claim tagged
+[verified], [corroborated], [unverified], or [corrected]. To play with the settings live, serve the repo
 over HTTP and open [tools/readability-lab.html](tools/readability-lab.html) —
 it re-renders every letter from the real pipeline as you move the controls.
 

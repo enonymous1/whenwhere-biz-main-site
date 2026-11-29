@@ -35,8 +35,9 @@
           <a href="#studio">What we can draw</a>
           <a href="#packages">Packages</a>
           <a href="#faq">FAQ</a>
+          <a href="#calendar">Calendar</a>
         </div>
-        <a class="btn small nav-cta" href="#inquire">Check your date</a>
+        <a class="btn small nav-cta" href="#calendar">Check your date</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
       </div>
     </nav>
@@ -49,7 +50,7 @@
         <h1 data-content="hero-headline">Your story,<br />written in <span class="gold">light</span> across the sky.</h1>
         <p class="sub" data-content="hero-subhead">Up to 100 synchronized drones paint your initials, your logo, your date — animated, in full color, above your guests. The finale nobody at your event will stop talking about, from the team behind When&amp;Where's weddings and parties.</p>
         <div class="hero-ctas">
-          <a class="btn" href="#inquire" data-content="hero-cta-1">Check your date</a>
+          <a class="btn" href="#calendar" data-content="hero-cta-1">Check your date</a>
           <a class="btn ghost" href="#studio" data-content="hero-cta-2">See what we can draw</a>
         </div>
         <div class="hero-meta">
@@ -65,6 +66,54 @@
         <span>Weddings <b>✦</b></span><span>Vineyards &amp; Wineries <b>✦</b></span><span>UVA Alumni <b>✦</b></span><span>Corporate &amp; Brand <b>✦</b></span><span>Festivals <b>✦</b></span><span>Proposals <b>✦</b></span><span>Private Estates</span>
       </div>
     </div>
+
+    <section id="calendar" style="padding-top:0">
+      <div class="wrap">
+        <p class="kicker" data-content="cal-kicker">Calendar · Availability</p>
+        <h2 data-content="cal-heading">Check your date</h2>
+        <p class="lede" data-content="cal-intro">A quick look at which dates are open, on hold, or booked for a drone show — then send an inquiry and we&rsquo;ll confirm your exact date personally. Only a date, a status, and a short public note are ever shown here — never client names, venues, or prices.</p>
+
+        <div class="cal-status" id="calStatus" role="status"><strong>Loading availability…</strong></div>
+
+        <div class="cal-wrap">
+          <div class="cal-head">
+            <div class="cal-month" id="calMonthLabel">December 2026</div>
+            <div class="cal-nav">
+              <button type="button" id="calPrev" aria-label="Previous month">‹</button>
+              <button type="button" id="calNext" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-sub" id="calSubLabel">Charlottesville &amp; Central Virginia</div>
+          </div>
+          <div class="cal-dow" aria-hidden="true"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+          <!-- role="group", not "grid" — the calendar has no rows or arrow-key navigation, so grid semantics would lie to assistive tech. -->
+          <div class="cal-grid" id="calGrid" role="group" aria-label="Availability calendar"></div>
+          <div class="cal-legend" aria-hidden="true">
+            <span><i style="background:#7dffcb"></i>Available</span>
+            <span><i style="background:#d9a441"></i>On hold</span>
+            <span><i style="background:#59617a"></i>Booked</span>
+          </div>
+          <div class="cal-detail" id="calDetail" aria-live="polite">Tap any date to see its status and what to do next.</div>
+        </div>
+
+        <div class="steps three">
+          <div class="step">
+            <div class="num">✦</div>
+            <h3 data-content="cal-tip-1-title">Peak season goes first</h3>
+            <p data-content="cal-tip-1-desc">Fall Saturdays in vineyard country and UVA alumni weekends are the most requested dates of the year. If your heart is set on one, ask as early as you can — even a rough date holds your place in the conversation.</p>
+          </div>
+          <div class="step">
+            <div class="num">✦</div>
+            <h3 data-content="cal-tip-2-title">Drone shows need 30 days</h3>
+            <p data-content="cal-tip-2-desc">A drone show needs at least 30 days to line up permits, airspace and the fleet. Shorter timelines can work depending on the date and the details — it&rsquo;s always worth asking.</p>
+          </div>
+          <div class="step">
+            <div class="num">✦</div>
+            <h3 data-content="cal-tip-3-title">Drone shows · 2027</h3>
+            <p data-content="cal-tip-3-desc">Drone light shows need extra lead time for custom design and airspace authorisations. The 2027 founding-season interest list is open now, with priority dates for early inquiries.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section id="occasions">
       <div class="wrap">

@@ -627,6 +627,35 @@
         window.addEventListener('resize', function () { if (window.innerWidth > 620) setOpen(false); });
       })();
 
+      /**
+       * Parses a Sheet CSV (RFC 4180: quoted fields, embedded
+       * commas, "" escapes, newlines, CRLF, BOM strip). Shared by
+       * the site-content loader and the availability calendar — one
+       * parser, so a fix reaches both.
+       */
+      function parseCSV(text: string): string[][] {
+        var rows: string[][] = [], row: string[] = [], field = '', inQ = false;
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        for (var i = 0; i < text.length; i++) {
+          var c = text[i], n = text[i + 1];
+          if (inQ) {
+            if (c === '"' && n === '"') { field += '"'; i++; }
+            else if (c === '"') inQ = false;
+            else field += c;
+          } else if (c === '"') inQ = true;
+          else if (c === ',') { row.push(field); field = ''; }
+          else if (c === '\n' || c === '\r') {
+            if (c === '\r' && n === '\n') i++;
+            row.push(field); field = '';
+            if (row.length > 1 || row[0] !== '') rows.push(row);
+            row = [];
+          } else field += c;
+        }
+        row.push(field);
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        return rows;
+      }
+
       /* ============ Site content (Sheets-backed) ============
          Editable text and images live in a Google Sheet (CFG.CONTENT_CSV_URL,
          published to web as CSV, columns: key | text | image | alt) or, as a
@@ -639,32 +668,6 @@
          Blank cells are ignored, so a half-filled Sheet never wipes text. */
       (function () {
         var HTML_KEYS = { 'hero-headline': true, 'form-label-phone': true, 'form-contact': true };
-        /**
-         * Parses the content Sheet's CSV (RFC 4180: quoted fields, embedded
-         * commas, "" escapes, newlines, CRLF, BOM strip).
-         */
-        function parseCSV(text: string): string[][] {
-          var rows: string[][] = [], row: string[] = [], field = '', inQ = false;
-          if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-          for (var i = 0; i < text.length; i++) {
-            var c = text[i], n = text[i + 1];
-            if (inQ) {
-              if (c === '"' && n === '"') { field += '"'; i++; }
-              else if (c === '"') inQ = false;
-              else field += c;
-            } else if (c === '"') inQ = true;
-            else if (c === ',') { row.push(field); field = ''; }
-            else if (c === '\n' || c === '\r') {
-              if (c === '\r' && n === '\n') i++;
-              row.push(field); field = '';
-              if (row.length > 1 || row[0] !== '') rows.push(row);
-              row = [];
-            } else field += c;
-          }
-          row.push(field);
-          if (row.length > 1 || row[0] !== '') rows.push(row);
-          return rows;
-        }
         /**
          * Turns CSV rows into the content map (key -> {text, image, alt}),
          * skipping the header and blank keys.
@@ -794,4 +797,242 @@
         }
         build();
         if (reduced) paint(start);
+      })();
+
+      /* ============ Availability calendar (ported from the main site) ============
+         A month grid of the shared public availability Sheet (Date |
+         Status | Note) — the SAME Sheet the main site's calendar reads,
+         so a booked night is a booked night for the whole team. Tap a
+         date for its status and a button that fills the inquiry form's
+         date and scrolls to it. Live when CFG.AVAILABILITY_CSV_URL is
+         set and the fetch lands; otherwise the labelled sample dates
+         (December 2026–March 2027, explicitly not real bookings).
+         Ported from the main site's calendar IIFE, with two changes:
+         the shared file-scope parseCSV (not a second parser), and the
+         date button dispatches an input event so the form's 30-day
+         warning runs at once. The page carries no inline executable
+         scripts, so this lives here, not in index.html. */
+      (function () {
+        var grid = document.getElementById('calGrid');
+        if (!grid) return;
+        var statusEl = document.getElementById('calStatus') as HTMLElement;
+        var monthLabel = document.getElementById('calMonthLabel') as HTMLElement;
+        var subLabel = document.getElementById('calSubLabel') as HTMLElement;
+        var detailEl = document.getElementById('calDetail') as HTMLElement;
+        var prevBtn = document.getElementById('calPrev') as HTMLButtonElement;
+        var nextBtn = document.getElementById('calNext') as HTMLButtonElement;
+
+        /* Sample availability ONLY — illustrative, not real bookings.
+           Used when AVAILABILITY_CSV_URL is empty or the fetch fails. */
+        var SAMPLE_DATA: Record<string, { s: string; n: string }> = {
+          "2026-12-05": { s: "booked", n: "Booked — evening event" },
+          "2026-12-12": { s: "booked", n: "Booked" },
+          "2026-12-19": { s: "hold", n: "On hold — awaiting deposit" },
+          "2026-12-26": { s: "available", n: "Available — holiday weekend" },
+          "2026-12-31": { s: "booked", n: "Booked — New Year's Eve" },
+          "2027-01-02": { s: "hold", n: "On hold" },
+          "2027-01-09": { s: "booked", n: "Booked" },
+          "2027-01-16": { s: "available", n: "Available" },
+          "2027-01-23": { s: "booked", n: "Booked" },
+          "2027-02-06": { s: "hold", n: "On hold" },
+          "2027-02-13": { s: "booked", n: "Booked — Valentine's weekend" },
+          "2027-02-14": { s: "available", n: "Available — Sunday" },
+          "2027-03-06": { s: "booked", n: "Booked" },
+          "2027-03-20": { s: "hold", n: "On hold" }
+        };
+        var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        var data: Record<string, { s: string; n: string }> = SAMPLE_DATA;
+        var isLive = false;
+        var cur = { y: 2026, m: 11 };
+        var MIN = { y: 2026, m: 11 }, MAX = { y: 2027, m: 2 };
+        var RANGE_MONTHS = 24; /* live calendar: how many months ahead visitors can browse, current month included */
+        var selected: string | null = null;
+
+        function pad(n: number): string { return String(n).padStart(2, "0"); }
+        function key(y: number, m: number, d: number): string { return y + "-" + pad(m + 1) + "-" + pad(d); }
+        function label(s: string): string { return s === "booked" ? "Booked" : s === "hold" ? "On hold" : "Available"; }
+        function entry(k: string): { s: string; n: string } { return data[k] || { s: "available", n: "Available — no hold or booking on this date." }; }
+        function fmtLong(y: number, m: number, d: number): string { return DAYS[new Date(y, m, d).getDay()] + " " + d + " " + MONTHS[m] + " " + y; }
+        function escHtml(t: string): string { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+        function setStatus(html: string, live: boolean): void {
+          statusEl.innerHTML = html;
+          statusEl.classList.toggle('live', !!live);
+        }
+        function sampleStatus(reason: string): void {
+          isLive = false; data = SAMPLE_DATA; MIN = { y: 2026, m: 11 }; MAX = { y: 2027, m: 2 };
+          if (cur.y < MIN.y || (cur.y === MIN.y && cur.m < MIN.m) || cur.y > MAX.y || (cur.y === MAX.y && cur.m > MAX.m)) cur = { y: 2026, m: 11 };
+          setStatus("<strong>Showing sample dates</strong> — December 2026 to March 2027 only, to show how the grid looks. These are <strong>not real bookings</strong>." + (reason ? " " + reason : " Check the availability Sheet link in the site config to go live."), false);
+        }
+
+        function showDetail(k: string): void {
+          var p = k.split("-"); var y = +p[0], m = +p[1] - 1, d = +p[2];
+          var e = entry(k);
+          var action = e.s === "available"
+            ? '<br><button type="button" class="btn small" data-check-date="' + k + '">Check this date</button>'
+            : e.s === "hold"
+            ? '<br><span class="note">Worth asking — holds release if the deposit doesn&rsquo;t land.</span><br><button type="button" class="btn small" data-check-date="' + k + '">Ask about this date</button>'
+            : '<br><span class="note">Fully booked — ask about nearby dates instead.</span><br><button type="button" class="btn small" data-check-date="' + k + '">Ask about nearby dates</button>';
+          detailEl.innerHTML = "<b>" + fmtLong(y, m, d) + "</b> · " + label(e.s) + '<br><span class="note">' + escHtml(e.n) + "</span>" + action;
+          var btn = detailEl.querySelector('[data-check-date]') as HTMLButtonElement | null;
+          if (btn) btn.addEventListener('click', function () {
+            var dateInput = document.getElementById('inDate') as HTMLInputElement | null;
+            if (dateInput) {
+              dateInput.value = k;
+              /* The form's 30-day warning listens for input — fire it so
+                 the warning shows at once instead of waiting for the
+                 visitor to touch the field. (The main site's handler
+                 sets the value only; this dispatch is the one change.) */
+              dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            var target = document.getElementById('inquire');
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+            var nameInput = document.getElementById('inName') as HTMLInputElement | null;
+            if (nameInput) setTimeout(function () { nameInput.focus({ preventScroll: true }); }, 600);
+          });
+        }
+
+        function clamp(): void {
+          if (cur.y < MIN.y || (cur.y === MIN.y && cur.m < MIN.m)) cur = { y: MIN.y, m: MIN.m };
+          if (cur.y > MAX.y || (cur.y === MAX.y && cur.m > MAX.m)) cur = { y: MAX.y, m: MAX.m };
+          prevBtn.disabled = (cur.y === MIN.y && cur.m === MIN.m);
+          nextBtn.disabled = (cur.y === MAX.y && cur.m === MAX.m);
+        }
+
+        function render(): void {
+          clamp();
+          var y = cur.y, m = cur.m;
+          monthLabel.textContent = MONTHS[m] + " " + y;
+          subLabel.textContent = MONTHS[m] + " " + y + " · Charlottesville & Central Virginia" + (isLive ? "" : " · Sample dates");
+          var first = new Date(y, m, 1).getDay();
+          var days = new Date(y, m + 1, 0).getDate();
+          var now = new Date(); var todayK = key(now.getFullYear(), now.getMonth(), now.getDate());
+          grid.innerHTML = "";
+          for (var i = 0; i < first; i++) {
+            var empty = document.createElement('div');
+            empty.className = "cal-cell empty"; empty.setAttribute('aria-hidden', 'true');
+            grid.appendChild(empty);
+          }
+          for (var d = 1; d <= days; d++) {
+            (function (d: number) {
+              var k = key(y, m, d); var e = entry(k); var isPast = k < todayK; /* ISO dates sort lexicographically */
+              var b = document.createElement('button');
+              b.type = "button";
+              b.className = "cal-cell is-" + e.s + (k === todayK ? " is-today" : "") + (isPast ? " is-past" : "");
+              b.dataset.date = k; /* read by the single delegated click handler below */
+              b.setAttribute('aria-selected', selected === k ? 'true' : 'false');
+              if (isPast) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+              /* Show the Sheet note on the cell itself when this date has a
+                 real Sheet row — e.g. "Thanksgiving Day". Dates with no row
+                 keep the plain cell. A leading "Available — " / "Booked — "
+                 prefix is stripped so the status line below doesn't repeat it. */
+              var cellNote = "";
+              if (data[k] && data[k].n) {
+                cellNote = data[k].n;
+                var prefix = label(e.s) + " — ";
+                if (cellNote.indexOf(prefix) === 0) cellNote = cellNote.slice(prefix.length);
+                cellNote = cellNote.trim();
+              }
+              var esc = function (t: string): string { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+              b.setAttribute('aria-label', fmtLong(y, m, d) + ", " + label(e.s) + (isPast ? ", past date" : "") + (cellNote ? ", " + cellNote : ""));
+              b.innerHTML = '<span class="dnum">' + d + '</span>' + (cellNote ? '<span class="dnote">' + esc(cellNote) + '</span>' : '') + '<span class="dstat">' + label(e.s) + '</span>';
+              grid.appendChild(b);
+            })(d);
+          }
+        }
+
+        /* One delegated listener, not one per cell per render. The old
+           code rebuilt all ~42 buttons (and their listeners) on every date
+           click, which also dropped keyboard focus to <body>. Selection now
+           updates classes in place; render() runs only on month change. */
+        grid.addEventListener('click', function (ev: Event) {
+          var btn = (ev.target as HTMLElement).closest('.cal-cell') as HTMLButtonElement | null;
+          if (!btn || btn.disabled || !btn.dataset.date) return;
+          selected = btn.dataset.date;
+          var cells = grid.querySelectorAll('.cal-cell[data-date]');
+          for (var ci = 0; ci < cells.length; ci++) {
+            cells[ci].setAttribute('aria-selected', cells[ci] === btn ? 'true' : 'false');
+          }
+          showDetail(selected);
+        });
+
+        function step(dir: number): void {
+          cur.m += dir;
+          if (cur.m < 0) { cur.m = 11; cur.y--; }
+          if (cur.m > 11) { cur.m = 0; cur.y++; }
+          selected = null;
+          detailEl.textContent = "Tap any date to see its status and what to do next.";
+          render();
+        }
+        prevBtn.addEventListener('click', function () { step(-1); });
+        nextBtn.addEventListener('click', function () { step(1); });
+
+        function normDate(s: string): string | null {
+          s = (s || "").trim();
+          var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+          if (iso) return iso[1] + "-" + pad(+iso[2]) + "-" + pad(+iso[3]);
+          var us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+          if (us) return us[3] + "-" + pad(+us[1]) + "-" + pad(+us[2]);
+          var dt = new Date(s);
+          if (!isNaN(dt.getTime())) return key(dt.getFullYear(), dt.getMonth(), dt.getDate());
+          return null;
+        }
+        /* An unrecognised or blank status renders as a hold, never as open: showing
+           a date as Available when the Sheet says something else would be a false promise. */
+        function normStatus(s: string): string {
+          s = (s || "").toLowerCase();
+          if (s.indexOf('book') !== -1) return "booked";
+          if (s.indexOf('hold') !== -1) return "hold";
+          if (s.indexOf('avail') !== -1) return "available";
+          return "hold";
+        }
+        function dataFromCSV(text: string): Record<string, { s: string; n: string }> {
+          var rows = parseCSV(text); var out: Record<string, { s: string; n: string }> = {};
+          rows.forEach(function (r: string[], idx: number) {
+            if (idx === 0 && (r[0] || "").trim().toLowerCase() === 'date') return;
+            var k = normDate(r[0]); if (!k) return;
+            var st = normStatus(r[1]);
+            out[k] = { s: st, n: (r[2] || "").trim() || label(st) };
+          });
+          return out;
+        }
+
+        function fetchText(url: string, timeoutMs: number): Promise<string> {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+          return fetch(url, { signal: ctrl.signal }).then(function (res: Response) {
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+          }).catch(function (err: unknown) {
+            clearTimeout(timer);
+            throw err;
+          });
+        }
+
+        var url = ((CFG.AVAILABILITY_CSV_URL) || "").trim();
+        if (!url) {
+          sampleStatus("");
+          render();
+        } else {
+          /* Render only once the fetch settles (success or fallback);
+             the status line already says "Loading…", and the 10 s
+             timeout bounds the wait. */
+          setStatus("<strong>Loading availability</strong> from your Google Sheet…", false);
+          fetchText(url, 10000).then(function (text: string) {
+            data = dataFromCSV(text); isLive = true;
+            var now = new Date();
+            MIN = { y: now.getFullYear(), m: now.getMonth() };
+            var maxD = new Date(now.getFullYear(), now.getMonth() + RANGE_MONTHS - 1, 1);
+            MAX = { y: maxD.getFullYear(), m: maxD.getMonth() };
+            cur = { y: MIN.y, m: MIN.m };
+            var when = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + " at " + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            setStatus("<strong>Live from your Google Sheet</strong> · updated " + when + " · Only Date, Status and Note are shown — no client details.", true);
+            render();
+          }).catch(function () {
+            sampleStatus("Your Sheet couldn&rsquo;t be loaded just now, so sample dates are shown instead — check the published link in the site config.");
+            render();
+          });
+        }
       })();

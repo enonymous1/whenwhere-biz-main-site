@@ -4,6 +4,30 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Availability calendar, ported from the main site — 2026-11-29 (no version bump)
+
+- 2026-11-29 — The main site's availability calendar now lives on the
+  drone page too, between the strip and Occasions. Same month grid
+  (Available / On hold / Booked), same public Sheet (Date | Status |
+  Note) — one source of truth for the business's dates, read through
+  the new `AVAILABILITY_CSV_URL` in config. Tap a date for its status
+  and a button that fills the inquiry form's date and scrolls to it.
+  The nav gains a Calendar link, and both "Check your date" buttons
+  (nav + hero) now point at the calendar instead of the form. Port
+  notes: the calendar CSS is verbatim (every variable already exists
+  here, so it follows light/dark); the script is the main site's IIFE
+  translated to TypeScript in studio.ts, sharing the one file-scope
+  `parseCSV` with the content loader instead of a second parser; the
+  date button also dispatches an `input` event so the form's 30-day
+  warning runs at once. The Sheet is live (199 rows, all Available
+  right now — holidays and notable dates, zero bookings marked), and
+  the calendar falls back to the labelled sample dates if the fetch
+  fails. Verified: 15-check browser harness against the live Sheet
+  (May 2027 UVA graduation weekend cell, month nav, tap-a-date,
+  form fill + scroll, mobile 390 px). One blemish, same as the main
+  site: on a 390 px phone the "AVAILABLE" status loses its final E
+  at the cell edge.
+
 ## Hero widens to 1000px — 2026-11-29 (no version bump)
 
 - 2026-11-29 — Hero column 760 px → 1000 px, measured at a 2000 px

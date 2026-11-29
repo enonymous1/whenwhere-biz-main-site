@@ -52,5 +52,14 @@ var WHENWHERE_CONFIG: WhenWhereConfig = {
   // Site content (text + images): File > Share > Publish to web > CSV
   // link from the CONTENT Sheet (key | text | image | alt). Leave blank
   // to read content.json beside this page instead.
-  CONTENT_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRBNnmT-q8v3IJ_iuMcxVFdJ001to_gjZiFQlxkXo0RDxGOQ2rIryhx3jTOwsY4KB7wcbZlOMw4T0ZD/pub?gid=0&single=true&output=csv'
+  CONTENT_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRBNnmT-q8v3IJ_iuMcxVFdJ001to_gjZiFQlxkXo0RDxGOQ2rIryhx3jTOwsY4KB7wcbZlOMw4T0ZD/pub?gid=0&single=true&output=csv',
+
+  // Availability calendar (Date | Status | Note): File > Share >
+  // Publish to web > CSV link from the PUBLIC availability Sheet.
+  // Leave blank to show the labelled sample dates. This is the SAME
+  // Sheet the main site's calendar reads — one source of truth for
+  // the business's dates: a booked night is a booked night for the
+  // whole team, drones included. Only Date, Status and Note are ever
+  // shown — never client names, venues, or prices.
+  AVAILABILITY_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTeptdeyg4hv_lAP0ib3zYqbGRV2AD-2lVArXNvjujn644T7RUxaWQ1CYmbr5f5GMeXAUpKKLQffnZi/pub?gid=0&single=true&output=csv'
 };

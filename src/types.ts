@@ -47,6 +47,10 @@ interface WhenWhereConfig {
   DATE_MIN_FLOOR: string;
   /** Published Sheet CSV for site content ('' = content.json fallback). */
   CONTENT_CSV_URL: string;
+  /** Published availability Sheet CSV (Date | Status | Note) for the
+      calendar ('' = sample dates). Shared with the main site — one
+      source of truth for the business's dates. */
+  AVAILABILITY_CSV_URL: string;
 }
 
 /** One venue's rule overrides (rules.ts). Any field left out keeps the FAA baseline. */

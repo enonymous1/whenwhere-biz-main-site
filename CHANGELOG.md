@@ -4,6 +4,23 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Nav: Home goes to the top, a Main site button, CTAs to the form — 2026-11-29 (no version bump)
+
+- 2026-11-29 — Three nav fixes, all in the header. Home used to
+  leave the drone site for the main site; it now points at `#top`
+  (the hero carries the anchor) so it scrolls back to the top of
+  this page. Next to it, a blue "Main site →" button — the mirror
+  of the main site's blue "Drone Light Shows →" button, same
+  `#2f3d9e` style copied verbatim — links back to the main site.
+  (The brand wordmark already linked there too; left as-is.) And
+  both "Check your date" buttons (nav + hero) now go to the inquiry
+  form instead of the calendar, since the Calendar nav link covers
+  the calendar. Verified with a new 8-check nav harness (hrefs,
+  Home click lands on the hero under the sticky nav, no JS errors)
+  plus the calendar and smoke harnesses. On a 390 px phone the nav
+  wraps to two rows (brand + Main site, then Check your date +
+  menu) — same as the main site's two-button nav, nothing clipped.
+
 ## Calendar moves above the form — 2026-11-29 (no version bump)
 
 - 2026-11-29 — The calendar moves from below the hero to just above

@@ -51,6 +51,8 @@ nav{position:sticky;top:0;z-index:50;background:#060a1a;background:color-mix(in 
 .btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;font-family:"Jost",sans-serif;font-weight:600;font-size:1rem;padding:13px 26px;border-radius:999px;background:var(--gold-bright);color:#191203;transition:transform .15s ease, background .15s ease}
 .btn:hover{background:#eec26a;transform:translateY(-1px)}
 .btn.small{padding:9px 18px;font-size:.92rem}
+.btn.drone{background:#2f3d9e;color:#fff}
+.btn.drone:hover{background:#3d4fb0;transform:translateY(-1px)}
 .btn.ghost{background:transparent;color:#fff;border:1px solid #4a579a}
 .btn.ghost:hover{border-color:#fff;background:rgba(255,255,255,.06)}
 .btn.line-btn{background:transparent;color:var(--gold);border:1px solid var(--gold)}

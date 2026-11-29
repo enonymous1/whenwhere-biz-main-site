@@ -291,17 +291,20 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
    * One formation position [x, y, z] pitched around the horizontal
    * left-right axis through the formation centre (0, 0, altitude) —
    * the top of the picture leans toward the audience, so the picture
-   * faces viewers standing on the ground below it. The vertical span
-   * shrinks by cos(pitch) — a 70 m picture at 30° stands ~61 m tall,
-   * so its top sits lower under a ceiling — and the move is rigid, so
-   * drone-to-drone distances are preserved. y is unchanged.
+   * faces viewers standing on the ground below it. The audience side
+   * is +x: the preview camera and the orange sightline both sit on
+   * +x, so the top moves toward +x (a positive pitch puts the top at
+   * positive x). The vertical span shrinks by cos(pitch) — a 70 m
+   * picture at 30° stands ~61 m tall, so its top sits lower under a
+   * ceiling — and the move is rigid, so drone-to-drone distances are
+   * preserved. y is unchanged.
    */
   function pitchRotatePoint(pos: number[], altitude: number, angle: number): number[] {
     var dx = pos[0];
     var dz = pos[2] - altitude;
     var c = Math.cos(angle);
     var s = Math.sin(angle);
-    return [round3(dx * c - dz * s), pos[1], round3(altitude + dx * s + dz * c)];
+    return [round3(dx * c + dz * s), pos[1], round3(altitude - dx * s + dz * c)];
   }
 
   /**
@@ -647,11 +650,12 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
       var sMin = Math.min.apply(null, heights);
       var sMax = Math.max.apply(null, heights);
       if (pitches) {
-        // The picture is tilted toward the audience: a point's height
-        // becomes alt + dx·sinθ + dz·cosθ, so the span shrinks by
-        // cosθ and the top sits lower under a ceiling.
+        // The picture is tilted toward the audience (+x, the
+        // sightline side): a point's height becomes
+        // alt − dx·sinθ + dz·cosθ, so the span shrinks by cosθ and
+        // the top sits lower under a ceiling.
         var pitchedHeights = form.map(function (p) {
-          return options.altitude + p[0] * pitchSin + (p[2] - options.altitude) * pitchCos;
+          return options.altitude - p[0] * pitchSin + (p[2] - options.altitude) * pitchCos;
         });
         sMin = Math.min.apply(null, pitchedHeights);
         sMax = Math.max.apply(null, pitchedHeights);
@@ -659,13 +663,13 @@ var WhenWhereSkyc: WhenWhereSkycModule = (function (): WhenWhereSkycModule {
       if (rotates) {
         // The swept range over a full turn. Each point sweeps a circle
         // of radius r in its own plane; with a pitch the circle's
-        // heights run alt + dx·sinθ ± r·cosθ.
+        // heights run alt − dx·sinθ ± r·cosθ.
         var sMinR = Infinity;
         var sMaxR = -Infinity;
         for (var ri = 0; ri < form.length; ri++) {
           var r = Math.hypot(form[ri][1], form[ri][2] - options.altitude);
-          var lo = options.altitude + form[ri][0] * pitchSin - r * pitchCos;
-          var hi = options.altitude + form[ri][0] * pitchSin + r * pitchCos;
+          var lo = options.altitude - form[ri][0] * pitchSin - r * pitchCos;
+          var hi = options.altitude - form[ri][0] * pitchSin + r * pitchCos;
           if (lo < sMinR) sMinR = lo;
           if (hi > sMaxR) sMaxR = hi;
         }

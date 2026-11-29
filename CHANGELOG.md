@@ -6,6 +6,20 @@ at the top of `index.html` and add a section below.
 
 ## Back remembers where you came from, and deploys stop serving stale scripts — 2026-11-29 (no version bump)
 
+- 2026-11-29 — Pitch now leans toward the sightline. The tilt
+  leaned the top toward −x — away from the preview camera and the
+  orange sightline, which both sit on +x. Measured before the fix:
+  at 30° the top drone moved from x +1.17 m to −5.21 m. The rotation
+  in `pitchRotatePoint` is flipped (top now toward +x), with the
+  matching sign in the static and swept height formulas — the
+  tooltip already said "toward the audience", and now it does what
+  it says. Verified: the top drone sits at x +5.21 m at 30°; hearts
+  30° is still 22.4–53.5 m and the finale swept range is unchanged
+  (8.2–71.8 m at 30°, 14–66 m at 45°), because only the hearts carry
+  a depth offset and the finale's points sit at x = 0. The word
+  dark-move worst jump is 4.99 m/s on the synthetic grid (was
+  4.65 m/s), still inside the 5 m/s design speed. Pitch node (12) +
+  UI (7) harnesses green.
 - 2026-11-29 — Opening camera stands off the safety buffer. The
   fit alone framed the whole buffer circle, so the camera could sit
   right on its edge (HAPPY BIRTHDAY was 6 m clear) and the view felt

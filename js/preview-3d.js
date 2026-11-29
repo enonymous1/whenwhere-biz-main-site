@@ -403,6 +403,19 @@ function main() {
     var pulsePeriodRange = document.getElementById('pulsePeriodRange');
     var pulsePeriodValue = document.getElementById('pulsePeriodValue');
     var previewWarning = document.getElementById('previewWarning');
+    // A "back to the previous page" link at the top: when the preview
+    // was reached in the same tab there is history to go back to; when
+    // it opened in its own tab (as both entry buttons do) there is
+    // none, so the link's href — the workbench — is the way home.
+    var backLink = document.getElementById('previewBackLink');
+    if (backLink) {
+        backLink.addEventListener('click', function (e) {
+            if (history.length > 1) {
+                e.preventDefault();
+                history.back();
+            }
+        });
+    }
     // The warning line under the sliders: the bottom drones below
     // ground, or the highest drone above the FAA ceiling (from the
     // rules file, 120 m unless a venue waiver raises it). The fix it

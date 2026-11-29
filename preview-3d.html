@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="style.css" />
   <style>
     .preview-wrap{max-width:1200px;margin:0 auto;padding:24px 20px 48px}
+    .preview-back{margin:0 0 16px}
+    .preview-back a{color:var(--gold);text-decoration:none;font-weight:600}
+    .preview-back a:hover{text-decoration:underline}
     .preview-wrap h1{font-size:1.6rem;margin:0 0 4px}
     .preview-wrap .sub{color:var(--muted);margin:0 0 16px}
     .preview-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
@@ -78,6 +81,7 @@
 </head>
 <body>
   <main class="preview-wrap">
+    <p class="preview-back"><a href="workbench/index.html" id="previewBackLink">← Back</a></p>
     <section class="preview-card" aria-label="Show">
     <h1 id="previewTitle">3D Preview</h1>
     <p class="sub" id="previewStats"></p>

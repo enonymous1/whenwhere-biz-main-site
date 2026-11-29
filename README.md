@@ -590,7 +590,8 @@ crossings.
   picture forms. A word message split into moments flies the same
   way: the drones hold the first moment, go dark, reconfigure to the
   next one and light up again, and the title names the moment on
-  screen. The preview's Show picker has a "Your words" entry, and a
+  screen. A ← Back link at the top goes back to where you came from,
+  or to the workbench when the preview opened in its own tab. The preview's Show picker has a "Your words" entry, and a
   word box under it types a new message straight into the preview.
   The view is fully steerable: drag to orbit,
   right-drag (or Shift-drag) to move it, scroll or pinch to zoom, or

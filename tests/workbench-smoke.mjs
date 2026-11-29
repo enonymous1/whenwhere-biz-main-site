@@ -273,17 +273,22 @@ async function main() {
     })()`);
     const hiddenAgainObj = JSON.parse(hiddenAgain);
     check('word style + timing hide again on a shape', hiddenAgainObj.wordStyle === true && hiddenAgainObj.timing === true);
-    // The top band holds the formation picker above the full-width
-    // stage; the export sits in the grid's right column, below the
-    // stage, and the left controls column holds the design inputs only.
+    // The top band is the intro alone, full width; the formation
+    // picker lives first in the controls column under the stage,
+    // with the rest of the design tools. The export sits in the
+    // grid's right column, below the stage, and the left controls
+    // column holds the design inputs only.
     const layout = await evaluate(`(function () {
       var top = document.querySelector('.wb-top');
       var grid = document.querySelector('.wb-grid');
       var controls = document.querySelector('.wb-controls');
       var stage = document.querySelector('.wb-stage');
+      var picker = document.getElementById('shapeSelect');
+      var wordInput = document.getElementById('customWord');
       return JSON.stringify({
-        formationInTop: !!(top && top.querySelector('.shape-row')),
-        pickerInTop: !!(top && top.querySelector('#shapeSelect')),
+        introAloneInTop: !!(top && !top.querySelector('#shapeSelect')),
+        pickerInControls: !!(controls && controls.querySelector('#shapeSelect')),
+        pickerBeforeWords: !!(picker && wordInput && (picker.compareDocumentPosition(wordInput) & 4) !== 0),
         topAboveStage: !!(top && stage && (top.compareDocumentPosition(stage) & 4) !== 0),
         stageAboveGrid: !!(stage && grid && (stage.compareDocumentPosition(grid) & 4) !== 0),
         exportInGrid: !!(grid && grid.querySelector('#exportSkycBtn')),
@@ -292,7 +297,8 @@ async function main() {
       });
     })()`);
     const layoutObj = JSON.parse(layout);
-    check('formation picker is in the top band above the stage', layoutObj.formationInTop === true && layoutObj.pickerInTop === true && layoutObj.topAboveStage === true);
+    check('top band is the intro alone, full width', layoutObj.introAloneInTop === true && layoutObj.topAboveStage === true);
+    check('formation picker is first in the controls under the stage', layoutObj.pickerInControls === true && layoutObj.pickerBeforeWords === true);
     check('stage is full-width above the grid and scrolls normally (not sticky — the sticky stage covered the export settings)', layoutObj.stageAboveGrid === true && layoutObj.stageNotSticky === true);
     check('export is in the grid under the preview', layoutObj.exportInGrid === true && layoutObj.exportNotInControls === true);
     const exportUi = await evaluate(`(function () {

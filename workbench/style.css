@@ -72,12 +72,9 @@ a{color:var(--gold)}
 /* The title + formation picker sit above the viewport, so the stage
    gets the full width. The intro takes ~400px on the left; the six
    formation pills wrap to two rows on the right. */
-.wb-top{display:flex;gap:26px;align-items:flex-start;margin-bottom:26px}
-.wb-top-intro{flex:0 0 400px;min-width:0}
+.wb-top{margin-bottom:26px}
 .wb-top h1{font-size:1.7rem;margin-bottom:8px}
 .wb-top .wb-lede{margin-bottom:0}
-.wb-top-formation{flex:1;min-width:0}
-.wb-top h2{font-size:1.05rem;margin:0 0 10px;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
 
 /* ---------- formation picker ---------- */
 .shape-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -149,8 +146,6 @@ a{color:var(--gold)}
 /* ---------- narrow screens ---------- */
 @media (max-width: 960px){
   .wb-grid{grid-template-columns:1fr}
-  .wb-top{flex-direction:column;gap:14px}
-  .wb-top-intro{flex:none}
   .wb-head-in{gap:10px}
   .wb-note{display:none}
 }

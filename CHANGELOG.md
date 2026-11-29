@@ -4,6 +4,24 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Back link on the 3D preview, workbench top band goes full width — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The 3D preview gains a ← Back link at the top of
+  the page. It goes back to the previous page when the preview was
+  reached in the same tab; when it opened in its own tab — as both
+  entry buttons do — there is no history to go back to, so the link
+  falls back to the Formation Workbench. Both paths are covered by
+  the preview-cards harness (a fresh tab proves the fallback with
+  history.length 1; a same-tab arrival proves history.back).
+- 2026-11-28 — The workbench top band is now the intro alone,
+  stretched across the full width (65px tall, was 90px with the
+  picker beside it), and the Formation dropdown moves down below
+  the viewer, first in the controls column with the rest of the
+  tools — Formation, then Your words, Palette, Use this design.
+  The smoke test's layout checks follow the move (picker in
+  controls, before the word box; nothing left in the top band).
+  Full suite green.
+
 ## Press Start 2P, the bead-pattern snowflake, a formation dropdown, and preview cards — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The word style picker gains a thirteenth face,

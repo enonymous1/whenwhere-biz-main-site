@@ -4,6 +4,16 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Hero widens to 1000px — 2026-11-29 (no version bump)
+
+- 2026-11-29 — Hero column 760 px → 1000 px, measured at a 2000 px
+  viewport: the three pills need 932 px on one row (they wrapped at
+  760 px), the headline drops from 3 lines to its intended 2, and the
+  sub stays 4 lines — it is capped at 56ch, so the readable measure
+  does not change. The bottom strip was only 28 px short (items
+  1148 px, content 1120 px), so its container alone goes to 1200 px;
+  the page container stays 1160 px.
+
 ## Back remembers where you came from, and deploys stop serving stale scripts — 2026-11-29 (no version bump)
 
 - 2026-11-29 — Pitch now leans toward the sightline. The tilt

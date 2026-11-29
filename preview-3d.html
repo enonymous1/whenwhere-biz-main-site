@@ -13,6 +13,9 @@
     .preview-wrap{max-width:1200px;margin:0 auto;padding:24px 20px 48px}
     .preview-wrap h1{font-size:1.6rem;margin:0 0 4px}
     .preview-wrap .sub{color:var(--muted);margin:0 0 16px}
+    .preview-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+    .preview-card>:first-child{margin-top:0}
+    .preview-card #scene{border:none}
     #scene{position:relative;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05070f}
     #scene canvas{display:block;width:100%;height:100%;touch-action:none}
     .transport{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
@@ -61,7 +64,9 @@
     .measure-label.white{border-color:#fff;color:#fff}
     .measure-label.red{border-color:#ff5a5a;color:#ffb3b3}
     .measure-label.purple{border-color:#d8a0ff;color:#e6ccff}
-    .preview-sources{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+    .preview-sources{margin-top:8px;border-top:1px solid var(--line);padding-top:16px;interpolate-size:allow-keywords}
+    .preview-sources::details-content{block-size:0;overflow:hidden;transition:block-size .25s ease,content-visibility .25s ease allow-discrete}
+    .preview-sources[open ]::details-content{block-size:auto}
     .preview-sources summary{font-size:1.15rem;margin:0 0 8px;cursor:pointer}
     .preview-sources p{color:var(--muted);font-size:.95rem;margin:0 0 10px}
     .preview-sources ul{margin:0;padding-left:20px;color:var(--muted);font-size:.95rem}
@@ -73,6 +78,7 @@
 </head>
 <body>
   <main class="preview-wrap">
+    <section class="preview-card" aria-label="Show">
     <h1 id="previewTitle">3D Preview</h1>
     <p class="sub" id="previewStats"></p>
     <div id="scene"><div class="loading" id="sceneLoading">Loading the night sky…</div>
@@ -101,6 +107,8 @@
         <button type="button" data-view="side" aria-pressed="false">Side</button>
       </span>
     </div>
+    </section>
+    <section class="preview-card" aria-label="Controls">
     <div class="slider-row" id="shapeRow">
       <label for="shapeSelect">Show</label>
       <select id="shapeSelect" aria-label="Choose a show">
@@ -113,6 +121,7 @@
         <option value="tree">Christmas tree</option>
         <option value="garland">Christmas tree — garland lights</option>
         <option value="snowflake">Snowflake</option>
+        <option value="beadflake">Snowflake — bead pattern</option>
         <option value="word">Your words</option>
       </select>
     </div>
@@ -143,6 +152,7 @@
     <p class="preview-note"><label><input type="checkbox" id="dimToggle" checked /> Show the drones dim during takeoff and landing</label> — their show lights are off then, so they fly dark in reality. The dim dots are just so you can follow them up; they light up in full colour when the picture forms.</p>
     <p class="preview-note"><label><input type="checkbox" id="measureToggle" checked /> Show measurements</label> — dashed lines in the sky: how wide and tall the picture is, how high its centre sits, how high its top drone flies, and how far above the ground it spans, and the takeoff grid's footprint on the ground, so you can see how large the show starts and how large it grows to. A line runs out from the grid towards the audience with a mark every 50 m, and a white marker under the camera gives its distance from the grid. A red circle marks the safety buffer — the clear ground around the show that must stay free of people — sized from the picture's width and its highest altitude.</p>
     <p class="preview-note">Drag the sky to look around — drag down for the view from the ground, where the audience stands. Right-drag (or hold Shift and drag) to move the view; scroll or pinch to zoom. The arrow buttons and arrow keys move the camera — up raises it, so the picture shifts down. + and − zoom, 0 resets it. The buttons at the bottom right of the sky do the same.</p>
+    </section>
     <details class="preview-sources">
       <summary id="sourcesTitle">Where these numbers come from</summary>
       <p>Nothing here is made up. The measurements are read off the show file this preview loaded; the limits come from the FAA and from Skybrush, and the launch spacing is industry practice. The rules live in <code>rules.js</code> in the repo.</p>

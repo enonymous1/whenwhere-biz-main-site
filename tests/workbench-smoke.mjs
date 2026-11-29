@@ -27,7 +27,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PAGE = resolve(process.argv[2] || 'workbench/index.html');
-const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, garland: 100, snowflake: 130 };
+const EXPECTED = { heart: 80, rings: 100, glass: 60, star: 120, finale: 180, tree: 70, garland: 100, snowflake: 130, beadflake: 95 };
 
 // CHROME_PATH wins, then PATH (browser-actions/setup-chrome in CI puts
 // a binary named `chrome` on PATH), then the usual install locations.
@@ -156,26 +156,30 @@ async function main() {
     const hiddenOnShapeObj = JSON.parse(hiddenOnShape);
     check('word style + timing hidden on a shape (hearts)', hiddenOnShapeObj.wordStyle === true && hiddenOnShapeObj.timing === true);
     check('word input stays visible on a shape', hiddenOnShapeObj.wordInputVisible === true);
-    // The five formations, with the FLEET counts.
+    // The nine formations, with the FLEET counts. Picking is through
+    // the #shapeSelect dropdown: set the value and dispatch a change.
     for (const [shape, count] of Object.entries(EXPECTED)) {
       const got = await evaluate(`(function () {
-        document.querySelector('[data-shape="${shape}"]').click();
+        var sel = document.getElementById('shapeSelect');
+        sel.value = '${shape}';
+        sel.dispatchEvent(new Event('change'));
         return document.getElementById('droneCount').textContent;
       })()`);
       check(`formation ${shape}=${count}`, typeof got === 'string' && got.startsWith(count + ' drones'));
     }
-    // Button labels come from FLEET.
+    // Picker labels come from FLEET (built at load from SHAPES + FLEET).
     for (const [shape, count] of Object.entries(EXPECTED)) {
-      const label = await evaluate(`document.querySelector('[data-fleet="${shape}"]').textContent`);
-      check(`button label ${shape}=${count}`, label === String(count));
+      const label = await evaluate(`document.querySelector('#shapeSelect option[value="${shape}"]').textContent`);
+      check(`picker label ${shape}=${count}`, typeof label === 'string' && label.includes(count + ' drones'));
     }
-    // Words are typed, not clicked: the word shape is activated once,
-    // then each word is set + an 'input' event is dispatched, which is
-    // how a real visitor changes the word (the 'input' listener redraws
-    // while the shape is active). Clicking the word button per word
-    // would not work — clicking the already-active word shape resets
-    // to the default LOVE.
-    await evaluate(`document.querySelector('[data-shape="word"]').click();`);
+    // Words are typed, not picked twice: the word shape is activated
+    // once, then each word is set + an 'input' event is dispatched,
+    // which is how a real visitor changes the word (the 'input'
+    // listener redraws while the shape is active). Re-picking the
+    // already-selected "Your words" fires no change event, so the
+    // picker cannot reset the word to LOVE the way re-clicking the
+    // old word pill did.
+    await evaluate(`(function () { var sel = document.getElementById('shapeSelect'); sel.value = 'word'; sel.dispatchEvent(new Event('change')); return sel.value; })()`);
     // Switching to words reveals the word-only controls.
     const shownOnWord = await evaluate(`(function () {
       return JSON.stringify({
@@ -230,12 +234,12 @@ async function main() {
       })()`);
       check(`example pill ${word} fills the box, first moment ${count} drones`, typeof gotPill === 'string' && gotPill.startsWith(word + ' | ' + count + ' drones'), gotPill);
     }
-    // The font picker lists the 12 sampled faces; the default is Marcellus.
+    // The font picker lists the 13 sampled faces; the default is Marcellus.
     const fonts = await evaluate(`(function () {
       var sel = document.getElementById('fontSelect');
       return sel.options.length + '|' + sel.options[sel.selectedIndex].textContent;
     })()`);
-    check('font picker has 12 faces, default Marcellus', fonts === '12|Marcellus 700');
+    check('font picker has 13 faces, default Marcellus', fonts === '13|Marcellus 700');
     // The palette picker: choosing one sets the override and re-renders.
     const palette = await evaluate(`(function () {
       var sel = document.getElementById('paletteSelect');
@@ -259,7 +263,7 @@ async function main() {
     // points per drone, lowercase segments, lights dark during
     // takeoff/landing). Click back to the hearts first so the counts
     // below are the known 80.
-    await evaluate(`document.querySelector('[data-shape="heart"]').click();`);
+    await evaluate(`(function () { var sel = document.getElementById('shapeSelect'); sel.value = 'heart'; sel.dispatchEvent(new Event('change')); return sel.value; })()`);
     // Back on a shape, the word-only controls hide again.
     const hiddenAgain = await evaluate(`(function () {
       return JSON.stringify({
@@ -279,6 +283,7 @@ async function main() {
       var stage = document.querySelector('.wb-stage');
       return JSON.stringify({
         formationInTop: !!(top && top.querySelector('.shape-row')),
+        pickerInTop: !!(top && top.querySelector('#shapeSelect')),
         topAboveStage: !!(top && stage && (top.compareDocumentPosition(stage) & 4) !== 0),
         stageAboveGrid: !!(stage && grid && (stage.compareDocumentPosition(grid) & 4) !== 0),
         exportInGrid: !!(grid && grid.querySelector('#exportSkycBtn')),
@@ -287,7 +292,7 @@ async function main() {
       });
     })()`);
     const layoutObj = JSON.parse(layout);
-    check('formation picker is in the top band above the stage', layoutObj.formationInTop === true && layoutObj.topAboveStage === true);
+    check('formation picker is in the top band above the stage', layoutObj.formationInTop === true && layoutObj.pickerInTop === true && layoutObj.topAboveStage === true);
     check('stage is full-width above the grid and scrolls normally (not sticky — the sticky stage covered the export settings)', layoutObj.stageAboveGrid === true && layoutObj.stageNotSticky === true);
     check('export is in the grid under the preview', layoutObj.exportInGrid === true && layoutObj.exportNotInControls === true);
     const exportUi = await evaluate(`(function () {
@@ -595,7 +600,7 @@ async function main() {
     // ground from the slider — the finale's swept low is 3.3m at
     // 40m, so at 20m it is 16.7m under.
     const groundBlock = await evaluate(`(function () {
-      document.querySelector('[data-shape="finale"]').click();
+      var sel0 = document.getElementById('shapeSelect'); sel0.value = 'finale'; sel0.dispatchEvent(new Event('change'));
       var a = document.getElementById('altitudeRange');
       a.value = '20';
       a.dispatchEvent(new Event('input'));
@@ -609,7 +614,7 @@ async function main() {
       a.dispatchEvent(new Event('input'));
       blocked.skycAfter = document.getElementById('exportSkycBtn').disabled;
       blocked.csvAfter = document.getElementById('exportCsvBtn').disabled;
-      document.querySelector('[data-shape="heart"]').click();
+      var sel1 = document.getElementById('shapeSelect'); sel1.value = 'heart'; sel1.dispatchEvent(new Event('change'));
       return JSON.stringify(blocked);
     })()`);
     const groundBlockObj = JSON.parse(groundBlock);
@@ -640,7 +645,7 @@ async function main() {
     console.error(`\n${failures.length} failure(s):\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('\nWorkbench smoke tests passed: 8 formations + word-only controls hide/show + words + multi-slide + example pills + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
+  console.log('\nWorkbench smoke tests passed: 9 formations + word-only controls hide/show + words + multi-slide + example pills + font picker + palette picker + design summary + Skybrush export (right-column layout + UI + takeoff/landing show structure + spacing slider) + no JS errors.');
 }
 
 main();

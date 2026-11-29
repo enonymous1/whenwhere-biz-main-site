@@ -547,12 +547,14 @@ crossings.
   [`workbench/index.html`](workbench/index.html) — a design tool for
   customer meetings (formation picker, word style controls that only
   show when words are active, palette picker, "Copy this design"
-  summary). It also carries three seasonal formations the main page
+  summary). It also carries four seasonal formations the main page
   doesn't list — a Christmas tree (70 drones, gold star on top,
   gold/red/white ornaments), the same tree with warm-white garland
-  light strings draped from its three tier ledges (100 drones), and a
+  light strings draped from its three tier ledges (100 drones), a
   Snowflake (130 drones, six arms
-  with three pairs of branches each) — and four example word pills
+  with three pairs of branches each), and a snowflake traced from a
+  mybeadpattern.com perler-bead chart, CC0 (95 drones, blue beads,
+  one white bead at the centre) — and four example word pills
   (happy + new year, merry christmas, just married, happy birthday),
   all of which split into two moments. It also exports the formation on screen as a Skybrush
   `.skyc` show file — a takeoff from a ground grid, the held shape,
@@ -680,7 +682,7 @@ whenwhere-drone-light-shows/
 ├── tests/
 │   ├── smoke.mjs               # CDP smoke test: formation counts, labels, JS errors
 │   ├── workbench-smoke.mjs     # CDP smoke test for the workbench: formations, words, palette, design summary, Skybrush export
-│   ├── geometry.mjs            # CDP unit tests: pure geometry, 87 assertions
+│   ├── geometry.mjs            # CDP unit tests: pure geometry, 93 assertions
 │   └── capture-assembly.mjs    # CDP frame capture for the assembly GIF
 ├── CHANGELOG.md                # one line per shipped change, dated
 ├── README.md

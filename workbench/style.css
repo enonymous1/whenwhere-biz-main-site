@@ -79,12 +79,11 @@ a{color:var(--gold)}
 .wb-top-formation{flex:1;min-width:0}
 .wb-top h2{font-size:1.05rem;margin:0 0 10px;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
 
-/* ---------- formation buttons ---------- */
+/* ---------- formation picker ---------- */
 .shape-row{display:flex;flex-wrap:wrap;gap:8px}
-.shape-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:.95rem;font-weight:600;padding:10px 14px;border-radius:999px;cursor:pointer}
-.shape-btn:hover{border-color:var(--gold-bright)}
-.shape-btn.active{background:#2f3d9e;border-color:#2f3d9e;color:#fff}
-.shape-btn .count{font-weight:400;opacity:.75;font-size:.85rem}
+#shapeSelect{flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+#shapeSelect:hover{border-color:var(--gold-bright)}
+#shapeSelect:focus-visible{outline:2px solid var(--gold-bright);outline-offset:1px}
 
 /* ---------- word tools ---------- */
 .custom-word{display:flex;gap:8px}

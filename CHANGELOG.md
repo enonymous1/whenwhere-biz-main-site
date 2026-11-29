@@ -4,6 +4,46 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Press Start 2P, the bead-pattern snowflake, a formation dropdown, and preview cards — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The word style picker gains a thirteenth face,
+  Press Start 2P — the pixel font, loaded on demand like the others.
+  It flies almost exactly like Marcellus at the same budget: LOVE is
+  L 15 · O 33 · V 19 · E 33 = 100 drones (Marcellus 16/35/23/26),
+  WOW 75, 2027 100, HAPPY BIRTHDAY's HAPPY 100. Fixed on the way
+  in: an unquoted "Press Start 2P" in a canvas font string is
+  rejected (2P starts with a digit, which an unquoted family name
+  cannot), so the rasterizer silently fell back to 10px sans-serif —
+  the stack now carries the family in quotes, and both font loaders
+  strip the quotes when they look the face up. Also in the
+  Readability Lab's font list.
+- 2026-11-28 — A ninth formation, the bead-pattern snowflake: the
+  "Simple Snowflake" perler-bead chart from mybeadpattern.com
+  (CC0 1.0 Universal), 23×23 grid, 95 beads — 94 blue, one white
+  bead at the centre — traced bead for bead. It is a fixed pattern,
+  so the count is always 95 and the drone-count slider hides for it
+  in the preview (and the warning never suggests lowering a count
+  that cannot change). Measured: 42m wide × 54m tall, 13–67m above
+  ground, 43m safety buffer. Workbench and preview only; the main
+  page keeps its five formations.
+- 2026-11-28 — The workbench's nine formation pills become one
+  styled dropdown ("Name — N drones", "Your words" last, no count),
+  which tightens the top band from 121px to 90px tall. One behaviour
+  goes with the pills: re-clicking the active "Your words" used to
+  reset the word box to LOVE; a dropdown fires no change when the
+  current option is re-picked, so the word reset button is now the
+  way back to LOVE. The main page's studio pills are untouched.
+- 2026-11-28 — The 3D preview page is now two cards: a Show card
+  (title, stats, the sky, the transport bar) and a Controls card
+  below it (show picker, sliders, checkboxes, notes), with the
+  sources section and the links outside and below both — so opening
+  the sources can never push the controls around. The sources
+  section also opens with a real animation now (a quarter-second
+  height transition; browsers without `::details-content` support
+  still open instantly, as before). New harness
+  `~/workspace/.scratch/ww-verify-preview-cards.mjs` (17 checks).
+  Full suite green.
+
 ## The 3D preview timeline belongs to the show — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The 3D preview's clock is fixed: it used to keep the

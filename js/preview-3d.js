@@ -51,7 +51,7 @@ var ALT_MIN = 20;
 var ALT_MAX = 100;
 var ALT_STEP = 5;
 // The shapes the count slider can rebuild, by their saved key.
-var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'garland', 'snowflake'];
+var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'garland', 'snowflake', 'beadflake'];
 function loadDesign(GEO) {
     var saved = null;
     try {
@@ -132,12 +132,19 @@ function main() {
         heart: GEO.heartPair, rings: GEO.ringsPts, glass: GEO.glassPts,
         star: GEO.starPts, finale: GEO.finalePts,
         tree: GEO.treePts, garland: GEO.garlandTreePts, snowflake: GEO.snowflakePts,
+        beadflake: GEO.beadSnowflakePts,
     };
     var SHAPE_NAMES = {
         heart: 'Interlocking hearts', rings: 'Wedding rings', glass: 'Wine glass',
         star: 'Starburst', finale: 'Grand finale',
         tree: 'Christmas tree', garland: 'Christmas tree — garland lights', snowflake: 'Snowflake',
+        beadflake: 'Snowflake — bead pattern',
     };
+    // Shapes with a fixed drone count: the bead-pattern snowflake is a
+    // 95-bead grid, not a shape the count slider can resize. The slider
+    // hides for it, setCount no-ops, and the warning never suggests
+    // lowering the count — the count on screen is always the pattern's 95.
+    var FIXED_COUNT = { beadflake: true };
     var shape = loaded.shape;
     // The display name of the show on screen — the loaded design's name
     // at first, the picked shape's name after the picker is used.
@@ -405,7 +412,7 @@ function main() {
         if (!stats)
             return;
         var ceiling = (typeof WHENWHERE_RULES_EFFECTIVE !== 'undefined' && WHENWHERE_RULES_EFFECTIVE.maxAltitudeMeters) || 120;
-        var canCount = !!(shape && SHAPE_FNS[shape]);
+        var canCount = !!(shape && SHAPE_FNS[shape] && !FIXED_COUNT[shape]);
         var msgs = [];
         if (stats.minHeight < 0) {
             msgs.push('⚠ The bottom drones sit below ground — raise the centre altitude' + (canCount ? ', or lower the drone count' : '') + '.');
@@ -935,14 +942,15 @@ function main() {
     applyOrbit();
     renderer.setAnimationLoop(frame);
     // ---- Drone count slider: rebuild the show at a new count. ----
-    // Only for the five built-in shapes — words have no shape key, so
-    // the row stays hidden for them (and for old saves). The readout
-    // updates at once while dragging; the rebuild is debounced so the
-    // drag stays smooth. The timeline keeps its time and playing state
-    // when the time fits the rebuilt show; a time past the new end
-    // restarts from takeoff (buildShowState handles that).
+    // Only for the built-in shapes with a resizable count — words have
+    // no shape key, so the row stays hidden for them (and for old
+    // saves), and the bead-pattern snowflake's count is fixed at 95.
+    // The readout updates at once while dragging; the rebuild is
+    // debounced so the drag stays smooth. The timeline keeps its time
+    // and playing state when the time fits the rebuilt show; a time
+    // past the new end restarts from takeoff (buildShowState handles that).
     function setCount(count) {
-        if (!shape || !SHAPE_FNS[shape])
+        if (!shape || !SHAPE_FNS[shape] || FIXED_COUNT[shape])
             return;
         count = Math.max(COUNT_MIN, Math.min(COUNT_MAX, count));
         count = Math.round(count / COUNT_STEP) * COUNT_STEP;
@@ -953,9 +961,9 @@ function main() {
         buildShowState({ name: showName, points: pts });
     }
     // The count slider is wired whether or not a shape loaded — setCount
-    // no-ops without one — and the row is shown only for the five
-    // built-in shapes, so picking a show from the picker (from a word)
-    // can reveal it.
+    // no-ops without one — and the row is shown only for the built-in
+    // shapes with a resizable count, so picking a show from the picker
+    // (from a word) can reveal it.
     var rebuildTimer = null;
     countRange.addEventListener('input', function () {
         var count = Number(countRange.value);
@@ -964,12 +972,12 @@ function main() {
             clearTimeout(rebuildTimer);
         rebuildTimer = setTimeout(function () { setCount(count); }, 150);
     });
-    if (shape && SHAPE_FNS[shape]) {
+    if (shape && SHAPE_FNS[shape] && !FIXED_COUNT[shape]) {
         countRow.hidden = false;
         countRange.value = String(stats.drones);
         countValue.textContent = String(stats.drones);
     }
-    // ---- Show picker: switch to any of the eight built-in shows, or back to the words. ----
+    // ---- Show picker: switch to any of the nine built-in shows, or back to the words. ----
     // Each show opens at its designed fleet count; the altitude keeps
     // its place and the timeline keeps its time when it fits the new
     // show, otherwise it restarts from takeoff. Words have no shape key, so the picker
@@ -1007,14 +1015,23 @@ function main() {
         showName = SHAPE_NAMES[newShape];
         shapeSelect.value = newShape;
         setTitle('3D Preview — ' + showName);
-        countRow.hidden = false;
+        countRow.hidden = !!FIXED_COUNT[newShape];
         if (wordRow)
             wordRow.hidden = true;
         // The saved palette belonged to the loaded formation, not to
         // this one — without the reset the new shape would fly in the
         // old shape's colours (a tree's greens on a snowflake).
         countPalette = null;
-        setCount(WHENWHERE_CONFIG.FLEET[newShape]);
+        if (FIXED_COUNT[newShape]) {
+            // A fixed-count shape cannot go through setCount (it no-ops
+            // for them, by design) — build its pattern directly.
+            var fixedPts = SHAPE_FNS[newShape](WHENWHERE_CONFIG.FLEET[newShape]);
+            colourPoints(fixedPts);
+            buildShowState({ name: showName, points: fixedPts });
+        }
+        else {
+            setCount(WHENWHERE_CONFIG.FLEET[newShape]);
+        }
     }
     shapeSelect.value = shape || (wordDesign ? 'word' : '');
     shapeSelect.addEventListener('change', function () { setShape(shapeSelect.value); });
@@ -1051,7 +1068,10 @@ function main() {
         T.threshold = wordSettings.threshold;
     }
     function ensureWordFont(done) {
-        var family = wordSettings.font.split(',')[0];
+        // Quotes stripped: the workbench quotes 'Press Start 2P' in the
+        // stack because its "2P" starts with a digit (an unquoted family
+        // name cannot), and the FontFace family itself is unquoted.
+        var family = wordSettings.font.split(',')[0].replace(/^['"]|['"]$/g, '');
         var id = 'pv-font-' + family.replace(/\s+/g, '-');
         if (!document.getElementById(id)) {
             var link = document.createElement('link');

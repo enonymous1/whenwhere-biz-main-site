@@ -451,6 +451,24 @@ const ASSERTIONS = `(() => {
   check('snowflakePts: no two drones share a spot (min pair 8px+)',
     flakeMin >= 8, Math.round(flakeMin * 10) / 10 + 'px');
 
+  // beadSnowflakePts: the 95-bead mybeadpattern grid (CC0). The
+  // pattern is fixed — n is ignored — so the count is 95 whatever
+  // is asked for, 94 blue beads plus one white centre bead.
+  const bead95 = g.beadSnowflakePts(95);
+  check('beadSnowflakePts(95) returns 95 points', bead95.length === 95, bead95.length);
+  check('beadSnowflakePts ignores n (fixed pattern)', g.beadSnowflakePts(200).length === 95, g.beadSnowflakePts(200).length);
+  check('beadSnowflakePts points stay inside the canvas', inCanvas(bead95), 'all inside');
+  const beadBlue = bead95.filter((p) => p.c === '#4a9ccf').length;
+  const beadWhite = bead95.filter((p) => p.c === '#ffffff').length;
+  check('beadSnowflakePts: 94 blue beads, one white centre', beadBlue === 94 && beadWhite === 1, beadBlue + ' blue, ' + beadWhite + ' white');
+  const centre = bead95.find((p) => p.c === '#ffffff');
+  check('beadSnowflakePts: the white bead is the canvas centre',
+    !!centre && Math.abs(centre.x - 450) < 0.01 && Math.abs(centre.y - 366) < 0.01,
+    centre ? centre.x + ',' + centre.y : 'no white bead');
+  const beadMin = (function () { let m = Infinity; for (let i = 0; i < bead95.length; i++) for (let j = i + 1; j < bead95.length; j++) m = Math.min(m, dist(bead95[i], bead95[j])); return m; })();
+  check('beadSnowflakePts: no two drones share a spot (min pair 20px+)',
+    beadMin >= 20, Math.round(beadMin * 10) / 10 + 'px');
+
   return results;
 })()`;
 

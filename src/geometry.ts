@@ -399,6 +399,53 @@ var WhenWhereGeometry = (function () {
     }
 
     /**
+     * The bead-pattern snowflake: the "Simple Snowflake" 23x23 Perler
+     * pattern from mybeadpattern.com (CC0 1.0 — the pattern page's
+     * license block dedicates the original pattern, its square-grid
+     * data, chart images and previews to the public domain, including
+     * commercial use). 95 beads: 94 blue plus one white centre bead.
+     * The pattern is fixed, so n is ignored — the function always
+     * returns the 95 bead points. Beads sit on a 22px pitch, centred
+     * on the canvas, so the picture is 15 beads wide by 19 tall.
+     */
+    var BEADFLAKE_GRID = [
+      '.......................',
+      '.......................',
+      '...........B...........',
+      '...........B...........',
+      '.........BBBBB.........',
+      '..........BBB..........',
+      '.....BB....B....BB.....',
+      '....BBB....B....BBB....',
+      '.....BBB...B...BBB.....',
+      '....BB.BB..B..BB.BB....',
+      '........BBBBBBB........',
+      '.........BBWBB.........',
+      '........BBBBBBB........',
+      '....BB.BB..B..BB.BB....',
+      '.....BBB...B...BBB.....',
+      '....BBB....B....BBB....',
+      '.....BB....B....BB.....',
+      '..........BBB..........',
+      '.........BBBBB.........',
+      '...........B...........',
+      '...........B...........',
+      '.......................',
+      '.......................'
+    ];
+    function beadSnowflakePts(n: number): Point[] {
+      var pts: Point[] = [];
+      BEADFLAKE_GRID.forEach(function (row, r) {
+        for (var c = 0; c < row.length; c++) {
+          var ch = row.charAt(c);
+          if (ch === '.') continue;
+          pts.push({ x: W/2 + (c-11)*22, y: H/2 + (r-11)*22, c: ch === 'W' ? '#ffffff' : '#4a9ccf' });
+        }
+      });
+      return pts;
+    }
+
+    /**
      * Thins a point cloud to exactly target points, spread evenly:
      * one point per grid cell, then farthest-point top-up.
      */
@@ -731,7 +778,7 @@ var WhenWhereGeometry = (function () {
       heartPair: heartPair, ringsPts: ringsPts, glassPts: glassPts,
       starPts: starPts, finalePts: finalePts, treePts: treePts,
       garlandTreePts: garlandTreePts,
-      snowflakePts: snowflakePts, wordPoints: wordPoints,
+      snowflakePts: snowflakePts, beadSnowflakePts: beadSnowflakePts, wordPoints: wordPoints,
       wordPointsDetailed: wordPointsDetailed,
       resample: resample, resampleRuns: resampleRuns,
       thinUniform: thinUniform, skeletonize: skeletonize,

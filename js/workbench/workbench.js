@@ -31,7 +31,7 @@ if (!RULES) {
     // The formation geometry, bound to this canvas (900x732, the same
     // dimensions as the drone page, so a design here is the design there).
     var GEO = WhenWhereGeometry.create(W, H, PALETTES);
-    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, treePts = GEO.treePts, garlandTreePts = GEO.garlandTreePts, snowflakePts = GEO.snowflakePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
+    var heartPair = GEO.heartPair, ringsPts = GEO.ringsPts, glassPts = GEO.glassPts, starPts = GEO.starPts, finalePts = GEO.finalePts, treePts = GEO.treePts, garlandTreePts = GEO.garlandTreePts, snowflakePts = GEO.snowflakePts, beadSnowflakePts = GEO.beadSnowflakePts, wordPoints = GEO.wordPoints, wordPointsDetailed = GEO.wordPointsDetailed, splitSlides = GEO.splitSlides, wordShow = GEO.wordShow;
     var TUNING = GEO.tuning;
     var SHAPES = {
         heart: { name: 'Interlocking hearts', points: heartPair },
@@ -41,8 +41,32 @@ if (!RULES) {
         finale: { name: 'Grand finale', points: finalePts },
         tree: { name: 'Christmas tree', points: treePts },
         garland: { name: 'Christmas tree — garland lights', points: garlandTreePts },
-        snowflake: { name: 'Snowflake', points: snowflakePts }
+        snowflake: { name: 'Snowflake', points: snowflakePts },
+        beadflake: { name: 'Snowflake — bead pattern', points: beadSnowflakePts }
     };
+    // The formation picker is a dropdown, not a row of pills — nine
+    // formations no longer fit in the top band. The options are built
+    // from SHAPES + FLEET at load, so the labels can never drift from
+    // the real counts; "Your words" is the last option, with no count.
+    var shapeSelect = document.getElementById('shapeSelect');
+    Object.keys(SHAPES).forEach(function (key) {
+        var opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = SHAPES[key].name + ' — ' + FLEET[key] + ' drones';
+        shapeSelect.appendChild(opt);
+    });
+    var wordOpt = document.createElement('option');
+    wordOpt.value = 'word';
+    wordOpt.textContent = 'Your words';
+    shapeSelect.appendChild(wordOpt);
+    shapeSelect.value = 'heart';
+    /** Switches the formation through the picker; a no-op when already there. */
+    function pickShape(key) {
+        if (shapeSelect.value === key)
+            return;
+        shapeSelect.value = key;
+        shapeSelect.dispatchEvent(new Event('change'));
+    }
     // The palette override (null = the formation's own colours). When a
     // palette is chosen it colours every dot, including the hearts —
     // otherwise heartPair's per-point colours (p.c) would win and the
@@ -62,10 +86,7 @@ if (!RULES) {
         // and a shape has one moment, so those sections hide on shapes
         // and show on words. The word input itself stays visible — it is
         // how you switch to words. The settings are preserved while hidden.
-        var isWord = false;
-        var activeBtn = document.querySelector('.shape-btn.active');
-        if (activeBtn)
-            isWord = activeBtn.getAttribute('data-shape') === 'word';
+        var isWord = shapeSelect.value === 'word';
         var wordStyle = document.getElementById('wordStyleBlock');
         var timing = document.getElementById('timingBlock');
         if (wordStyle)
@@ -156,13 +177,6 @@ if (!RULES) {
         }).observe(canvas);
     }
     queueDraw();
-    // Fleet counts on the buttons come from FLEET, not from hardcoded
-    // HTML, so the button labels can never drift from the real counts.
-    document.querySelectorAll('[data-fleet]').forEach(function (el) {
-        var n = FLEET[el.getAttribute('data-fleet')];
-        if (typeof n === 'number')
-            el.textContent = String(n);
-    });
     // ---- Word cycle (same as the drone page) ----
     var wordInput = document.getElementById('customWord');
     var SLIDE_MS = 4000;
@@ -226,44 +240,34 @@ if (!RULES) {
      * their own points and the current palette override.
      */
     function refreshCurrent() {
-        var wordBtn = document.getElementById('wordBtn');
-        if (wordBtn && wordBtn.classList.contains('active')) {
+        if (shapeSelect.value === 'word') {
             drawWord(' ');
             return;
         }
-        var active = document.querySelector('.shape-btn.active');
-        if (!active)
-            return;
-        var key = active.getAttribute('data-shape');
-        if (key && key !== 'word')
-            setFormation(SHAPES[key].points(FLEET[key]), SHAPES[key].name, PALETTES[key]);
+        var key = shapeSelect.value;
+        setFormation(SHAPES[key].points(FLEET[key]), SHAPES[key].name, PALETTES[key]);
     }
-    // ---- Shape buttons + word input (same as the drone page) ----
-    document.querySelectorAll('.shape-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var wasActive = btn.classList.contains('active');
-            document.querySelectorAll('.shape-btn').forEach(function (b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            var key = btn.getAttribute('data-shape');
-            if (key === 'word') {
-                if (wasActive)
-                    wordInput.value = 'LOVE';
-                drawWord('LOVE');
-            }
-            else {
-                stopWordCycle();
-                setFormation(SHAPES[key].points(FLEET[key]), SHAPES[key].name, PALETTES[key]);
-            }
-        });
+    // ---- Formation picker (a dropdown) + word input ----
+    // Picking a formation from the dropdown draws it; picking "Your
+    // words" draws the word box (or LOVE when it is empty). Re-picking
+    // the already-selected "Your words" fires no change event, so the
+    // old re-click reset to LOVE is gone — the reset button still
+    // restores LOVE.
+    shapeSelect.addEventListener('change', function () {
+        var key = shapeSelect.value;
+        if (key === 'word') {
+            drawWord('LOVE');
+        }
+        else {
+            stopWordCycle();
+            setFormation(SHAPES[key].points(FLEET[key]), SHAPES[key].name, PALETTES[key]);
+        }
     });
     wordInput.addEventListener('focus', function () {
-        var btn = document.getElementById('wordBtn');
-        if (!btn.classList.contains('active'))
-            btn.click();
+        pickShape('word');
     });
     wordInput.addEventListener('input', function () {
-        var btn = document.getElementById('wordBtn');
-        if (btn.classList.contains('active') && !drawWord(' '))
+        if (shapeSelect.value === 'word' && !drawWord(' '))
             setFormation([], 'Your words in the sky');
     });
     // The example pills fill the word box with a ready-made message
@@ -273,30 +277,27 @@ if (!RULES) {
     document.querySelectorAll('.example-pill').forEach(function (pill) {
         pill.addEventListener('click', function () {
             wordInput.value = pill.getAttribute('data-word') || '';
-            var btn = document.getElementById('wordBtn');
-            if (!btn.classList.contains('active'))
-                btn.click();
+            if (shapeSelect.value !== 'word')
+                pickShape('word');
             else
                 drawWord(' ');
         });
     });
     document.getElementById('wordResetBtn').addEventListener('click', function () {
         wordInput.value = 'LOVE';
-        var btn = document.getElementById('wordBtn');
-        if (!btn.classList.contains('active'))
-            btn.click();
+        if (shapeSelect.value !== 'word')
+            pickShape('word');
         else
             drawWord(' ');
     });
     if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(function () {
-            var btn = document.getElementById('wordBtn');
-            if (btn && btn.classList.contains('active'))
+            if (shapeSelect.value === 'word')
                 drawWord(' ');
         });
     }
     // ---- Word style controls (the Readability Lab's knobs) ----
-    // The 12 sampled faces (see tools/readability-lab.html): the label
+    // The 13 sampled faces (see tools/readability-lab.html): the label
     // is the picker text, the stack is what TUNING.font takes, css2 is
     // the Google Fonts query. Fonts load on demand — only the selected
     // face is fetched, and the word re-renders once it arrives.
@@ -312,7 +313,8 @@ if (!RULES) {
         { label: 'Roboto Mono 700', weight: 700, stack: 'Roboto Mono, monospace', css2: 'family=Roboto+Mono:wght@700' },
         { label: 'Space Mono 700', weight: 700, stack: 'Space Mono, monospace', css2: 'family=Space+Mono:wght@700' },
         { label: 'Playfair Display 800', weight: 800, stack: 'Playfair Display, Georgia, serif', css2: 'family=Playfair+Display:wght@800' },
-        { label: 'Merriweather 900', weight: 900, stack: 'Merriweather, Georgia, serif', css2: 'family=Merriweather:wght@900' }
+        { label: 'Merriweather 900', weight: 900, stack: 'Merriweather, Georgia, serif', css2: 'family=Merriweather:wght@900' },
+        { label: 'Press Start 2P 400', weight: 400, stack: "'Press Start 2P', monospace", css2: 'family=Press+Start+2P' }
     ];
     var fontSelect = document.getElementById('fontSelect');
     FONTS.forEach(function (f, i) {
@@ -332,7 +334,15 @@ if (!RULES) {
      */
     function ensureFont(i) {
         var f = FONTS[i];
-        var id = 'wb-font-' + f.stack.split(',')[0].replace(/\s+/g, '-');
+        // The family name, quotes stripped: the stack quotes 'Press Start
+        // 2P' because its "2P" starts with a digit, which an unquoted
+        // family name cannot — without the quotes the canvas font string
+        // is invalid and the rasterizer silently falls back to 10px
+        // sans-serif (LOVE measured 27px wide instead of 458px). The
+        // FontFace family itself is unquoted, so the loaders compare and
+        // load against the stripped name.
+        var family = f.stack.split(',')[0].replace(/^['"]|['"]$/g, '');
+        var id = 'wb-font-' + family.replace(/\s+/g, '-');
         if (!document.getElementById(id)) {
             var link = document.createElement('link');
             link.id = id;
@@ -343,7 +353,7 @@ if (!RULES) {
         var tries = 0;
         (function poll() {
             var faces = [];
-            document.fonts.forEach(function (face) { if (face.family === f.stack.split(',')[0])
+            document.fonts.forEach(function (face) { if (face.family === family)
                 faces.push(face); });
             if (faces.some(function (face) { return face.status === 'loaded'; })) {
                 refreshCurrent();
@@ -353,7 +363,7 @@ if (!RULES) {
                 refreshCurrent();
                 return;
             }
-            document.fonts.load(f.weight + ' ' + TUNING.size + 'px "' + f.stack.split(',')[0] + '"').catch(function () { return null; });
+            document.fonts.load(f.weight + ' ' + TUNING.size + 'px "' + family + '"').catch(function () { return null; });
             setTimeout(poll, 100);
         })();
     }
@@ -412,8 +422,7 @@ if (!RULES) {
      */
     function buildSummary() {
         var lines = ['Formation Workbench — design summary'];
-        var wordBtn = document.getElementById('wordBtn');
-        var isWord = !!(wordBtn && wordBtn.classList.contains('active') && wordSlides.length);
+        var isWord = shapeSelect.value === 'word' && wordSlides.length > 0;
         if (isWord) {
             lines.push('Formation: ' + (wordSlides.length > 1
                 ? '“' + wordSlides.join('” then “') + '” — your words in the sky (' + wordSlides.length + ' moments)'
@@ -547,9 +556,8 @@ if (!RULES) {
      */
     function currentDesign(pts) {
         var design = { name: currentName, points: pts };
-        var shapeBtn = document.querySelector('.shape-btn.active');
-        var shape = shapeBtn ? shapeBtn.getAttribute('data-shape') : null;
-        if (shape && shape !== 'word')
+        var shape = shapeSelect.value;
+        if (shape !== 'word')
             design.shape = shape;
         return design;
     }
@@ -563,8 +571,7 @@ if (!RULES) {
     // one rasterisation per change.
     var wordDesignCache = null;
     function currentWordDesign() {
-        var wordBtn = document.getElementById('wordBtn');
-        if (!wordBtn || !wordBtn.classList.contains('active') || !wordSlides.length)
+        if (shapeSelect.value !== 'word' || !wordSlides.length)
             return null;
         var text = (wordInput.value || '').toUpperCase();
         var key = [text, fontIdx, TUNING.size, TUNING.perGlyph, TUNING.minGap, TUNING.sampleStep, TUNING.threshold, paletteOverride ? paletteOverride.join(',') : 'default'].join('|');
@@ -770,8 +777,7 @@ if (!RULES) {
         // settings, so its own text input rasterises the same way.
         var design = currentExportDesign();
         var payload = { design: design, options: exportOptions() };
-        var wordBtn = document.getElementById('wordBtn');
-        if (wordBtn && wordBtn.classList.contains('active') && wordSlides.length) {
+        if (shapeSelect.value === 'word' && wordSlides.length) {
             var f = FONTS[fontIdx];
             payload.word = {
                 text: (wordInput.value || '').toUpperCase(),
@@ -789,7 +795,7 @@ if (!RULES) {
     // Exposed for tests: the pure geometry, without the DOM, plus the
     // workbench's current design state.
     window.WHENWHERE = window.WHENWHERE || {};
-    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, treePts: GEO.treePts, garlandTreePts: GEO.garlandTreePts, snowflakePts: GEO.snowflakePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
+    window.WHENWHERE.geometry = { resample: GEO.resample, resampleRuns: GEO.resampleRuns, heartPair: GEO.heartPair, thinUniform: GEO.thinUniform, wordPoints: GEO.wordPoints, wordPointsDetailed: GEO.wordPointsDetailed, skeletonize: GEO.skeletonize, finalePts: GEO.finalePts, treePts: GEO.treePts, garlandTreePts: GEO.garlandTreePts, snowflakePts: GEO.snowflakePts, beadSnowflakePts: GEO.beadSnowflakePts, allocateCounts: GEO.allocateCounts, separatePoints: GEO.separatePoints, glyphSkeleton: GEO.glyphSkeleton, splitSlides: GEO.splitSlides, wordShow: GEO.wordShow };
     window.WHENWHERE.tuning = GEO.tuning;
     window.WHENWHERE.workbench = {
         get currentName() { return currentName; },

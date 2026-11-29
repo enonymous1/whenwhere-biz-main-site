@@ -32,11 +32,11 @@ interface WhenWhereConfig {
   /** Deployed Apps Script Web app URL ('' = demo mode: copy/download fallback). */
   INQUIRY_ENDPOINT: string;
   /** Drones per formation. */
-  FLEET: { heart: number; rings: number; glass: number; star: number; finale: number; tree: number; garland: number; snowflake: number };
+  FLEET: { heart: number; rings: number; glass: number; star: number; finale: number; tree: number; garland: number; snowflake: number; beadflake: number };
   /** Fallback colours per formation. */
   COLORS: string[];
   /** Colours per formation. */
-  PALETTES: { heart: string[]; rings: string[]; glass: string[]; star: string[]; word: string[]; finale: string[]; tree: string[]; garland: string[]; snowflake: string[] };
+  PALETTES: { heart: string[]; rings: string[]; glass: string[]; star: string[]; word: string[]; finale: string[]; tree: string[]; garland: string[]; snowflake: string[]; beadflake: string[] };
   /** Re-send cooldown in ms. */
   COOLDOWN_MS: number;
   /** localStorage key recording the last send. */
@@ -192,6 +192,8 @@ interface WhenWhereGeometry {
   garlandTreePts: (n: number) => Point[];
   /** The snowflake: six arms, each a stem with three pairs of branches. */
   snowflakePts: (n: number) => Point[];
+  /** The bead-pattern snowflake: the 95-bead mybeadpattern grid, fixed — n is ignored. */
+  beadSnowflakePts: (n: number) => Point[];
   allocateCounts: (lengths: number[], total: number) => number[];
   separatePoints: (pts: Point[], minDist: number) => Point[];
   glyphSkeleton: (ch: string, size: number) => Glyph;
@@ -233,7 +235,7 @@ interface WhenWherePreview3d {
   readonly cameraLabel: string;
   /** The safety-buffer circle's radius, in metres. */
   readonly bufferRadius: number;
-  /** The formation's shape key ('heart' | 'rings' | 'glass' | 'star' | 'finale' | 'tree' | 'garland' | 'snowflake'), or null for words and old saves. */
+  /** The formation's shape key ('heart' | 'rings' | 'glass' | 'star' | 'finale' | 'tree' | 'garland' | 'snowflake' | 'beadflake'), or null for words and old saves. */
   readonly shape: string | null;
   /** The slide on screen at the current time (its display name), or '' during takeoff, a dark reconfigure, or landing. */
   readonly currentSlide: string;
@@ -311,7 +313,7 @@ interface WhenWhereSkycDesign {
   readonly points: Point[];
   /**
    * The fleet shape key ('heart' | 'rings' | 'glass' | 'star' |
-   * 'finale' | 'tree' | 'garland' | 'snowflake') when known. The Starburst grows and shrinks and the
+   * 'finale' | 'tree' | 'garland' | 'snowflake' | 'beadflake') when known. The Starburst grows and shrinks and the
    * Grand finale rotates during the hold; designs without a key
    * (words) hold still.
    */

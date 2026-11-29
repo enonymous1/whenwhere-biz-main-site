@@ -171,6 +171,8 @@ var WhenWhereSkyc = (function () {
     var ROTATION_STEP_SECONDS = 1;
     var YAW_PERIOD_SECONDS = 30;
     var YAW_STEP_SECONDS = 1;
+    var PITCH_MAX_DEGREES = 45;
+    var PITCH_DEFAULT_DEGREES = 0;
     var SIZE_PULSE_PERIOD_SECONDS = 5;
     var SIZE_PULSE_STEP_SECONDS = 1;
     var SIZE_PULSE_MAX = 0.12;
@@ -274,6 +276,22 @@ var WhenWhereSkyc = (function () {
         var c = Math.cos(angle);
         var s = Math.sin(angle);
         return [round3(pos[0] * c - pos[1] * s), round3(pos[0] * s + pos[1] * c), pos[2]];
+    }
+    /**
+     * One formation position [x, y, z] pitched around the horizontal
+     * left-right axis through the formation centre (0, 0, altitude) —
+     * the top of the picture leans toward the audience, so the picture
+     * faces viewers standing on the ground below it. The vertical span
+     * shrinks by cos(pitch) — a 70 m picture at 30° stands ~61 m tall,
+     * so its top sits lower under a ceiling — and the move is rigid, so
+     * drone-to-drone distances are preserved. y is unchanged.
+     */
+    function pitchRotatePoint(pos, altitude, angle) {
+        var dx = pos[0];
+        var dz = pos[2] - altitude;
+        var c = Math.cos(angle);
+        var s = Math.sin(angle);
+        return [round3(dx * c - dz * s), pos[1], round3(altitude + dx * s + dz * c)];
     }
     /**
      * One sRGB channel (0-255) -> linear-light 0-255, rounded. The .skyc
@@ -546,6 +564,22 @@ var WhenWhereSkyc = (function () {
         // shape effects (the star's size pulse, the finale's in-plane
         // spin) — the yaw is applied after them.
         var yaws = !!options.rotate360;
+        // The opt-in pitch: tilt the picture toward the audience. A
+        // static rotation of the held picture, applied after the shape
+        // effects and before the yaw, so it composes with both. Clamped
+        // to 0-45° — past that the picture leans over the audience more
+        // than it faces them.
+        var pitchDegrees = Math.max(0, Math.min(PITCH_MAX_DEGREES, options.pitchDegrees || 0));
+        var pitches = pitchDegrees > 0;
+        var pitchAngle = (pitchDegrees * Math.PI) / 180;
+        var pitchSin = Math.sin(pitchAngle);
+        var pitchCos = Math.cos(pitchAngle);
+        // A held position with the pitch applied — except a parked drone
+        // (x = 40 m), which is not part of the picture and stays parked
+        // at the centre altitude.
+        var pitchPos = function (pos) {
+            return pitches && pos[0] !== SLIDE_PARK_X_METRES ? pitchRotatePoint(pos, options.altitude, pitchAngle) : pos;
+        };
         var lightPulsePeriod = options.lightPulsePeriodSeconds || LIGHT_PULSE_PERIOD_DEFAULT;
         var W = CANVAS_W;
         var H = CANVAS_H;
@@ -597,15 +631,33 @@ var WhenWhereSkyc = (function () {
             var heights = form.map(function (p) { return p[2]; });
             var sMin = Math.min.apply(null, heights);
             var sMax = Math.max.apply(null, heights);
+            if (pitches) {
+                // The picture is tilted toward the audience: a point's height
+                // becomes alt + dx·sinθ + dz·cosθ, so the span shrinks by
+                // cosθ and the top sits lower under a ceiling.
+                var pitchedHeights = form.map(function (p) {
+                    return options.altitude + p[0] * pitchSin + (p[2] - options.altitude) * pitchCos;
+                });
+                sMin = Math.min.apply(null, pitchedHeights);
+                sMax = Math.max.apply(null, pitchedHeights);
+            }
             if (rotates) {
-                var rMax = 0;
+                // The swept range over a full turn. Each point sweeps a circle
+                // of radius r in its own plane; with a pitch the circle's
+                // heights run alt + dx·sinθ ± r·cosθ.
+                var sMinR = Infinity;
+                var sMaxR = -Infinity;
                 for (var ri = 0; ri < form.length; ri++) {
                     var r = Math.hypot(form[ri][1], form[ri][2] - options.altitude);
-                    if (r > rMax)
-                        rMax = r;
+                    var lo = options.altitude + form[ri][0] * pitchSin - r * pitchCos;
+                    var hi = options.altitude + form[ri][0] * pitchSin + r * pitchCos;
+                    if (lo < sMinR)
+                        sMinR = lo;
+                    if (hi > sMaxR)
+                        sMaxR = hi;
                 }
-                sMin = options.altitude - rMax;
-                sMax = options.altitude + rMax;
+                sMin = sMinR;
+                sMax = sMaxR;
             }
             else if (sizePulses) {
                 sMin = options.altitude + (sMin - options.altitude) * (1 + SIZE_PULSE_MAX);
@@ -698,7 +750,12 @@ var WhenWhereSkyc = (function () {
                 var to = completed.positions[nextOrder[r]];
                 nextPos[prevOrder[r]] = to;
                 nextCol[prevOrder[r]] = completed.colours[nextOrder[r]];
-                var d = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+                // Measured on the pitched endpoints: a parking move grows
+                // when the picture tilts, because the picture end moves and
+                // the parked end does not — the transit time has to cover it.
+                var fromP = pitchPos(from);
+                var toP = pitchPos(to);
+                var d = Math.hypot(toP[0] - fromP[0], toP[1] - fromP[1], toP[2] - fromP[2]);
                 if (d > maxDist)
                     maxDist = d;
             }
@@ -736,8 +793,9 @@ var WhenWhereSkyc = (function () {
         // holds still on the two static hold points. The first and last
         // hold points are the unrotated formation when the hold is a
         // whole number of turns, so takeoff and landing stay straight
-        // lines from the design. The shape effect runs first, the yaw
-        // after it; the yaw angle restarts at each slide's hold.
+        // lines from the design. The shape effect runs first, the pitch
+        // after it, the yaw after that; the yaw angle restarts at each
+        // slide's hold. A parked drone is never pitched.
         var holdPointsForSlide = function (start, pos) {
             var hpList = [];
             if (rotates || sizePulses || yaws) {
@@ -747,6 +805,8 @@ var WhenWhereSkyc = (function () {
                         hp = rotateFormationPoint(hp, options.altitude, rotationAngle(ht));
                     else if (sizePulses)
                         hp = scaleFormationPoint(hp, options.altitude, sizePulseFactor(ht));
+                    if (pitches)
+                        hp = pitchPos(hp);
                     if (yaws)
                         hp = yawRotatePoint(hp, options.altitude, yawAngle(ht));
                     hpList.push([start + ht, hp, []]);
@@ -756,12 +816,15 @@ var WhenWhereSkyc = (function () {
                     hpEnd = rotateFormationPoint(hpEnd, options.altitude, rotationAngle(options.holdSeconds));
                 else if (sizePulses)
                     hpEnd = scaleFormationPoint(hpEnd, options.altitude, sizePulseFactor(options.holdSeconds));
+                if (pitches)
+                    hpEnd = pitchPos(hpEnd);
                 if (yaws)
                     hpEnd = yawRotatePoint(hpEnd, options.altitude, yawAngle(options.holdSeconds));
                 hpList.push([start + options.holdSeconds, hpEnd, []]);
             }
             else {
-                hpList.push([start, pos, []], [start + options.holdSeconds, pos, []]);
+                var pitched = pitchPos(pos);
+                hpList.push([start, pitched, []], [start + options.holdSeconds, pitched, []]);
             }
             return hpList;
         };
@@ -804,8 +867,8 @@ var WhenWhereSkyc = (function () {
                 }
                 if (s2 < transits.length) {
                     var transitSeconds = transits[s2];
-                    var fromPos = slidePos;
-                    var toPos = posOf[s2 + 1][i];
+                    var fromPos = pitchPos(slidePos);
+                    var toPos = pitchPos(posOf[s2 + 1][i]);
                     for (var tj = 1; tj < transitSeconds; tj++) {
                         var f2 = tj / transitSeconds;
                         trajectoryPoints.push([win.endSeconds + tj, [

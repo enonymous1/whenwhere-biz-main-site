@@ -247,6 +247,8 @@ interface WhenWherePreview3d {
   readonly lightPulse: boolean;
   /** Whether the opt-in 360° rotation is on (the formation yaws one full turn during the hold). */
   readonly rotate360: boolean;
+  /** The current tilt toward the audience, in degrees (0–45). */
+  readonly pitch: number;
   /** Fly a typed word message: splits it into moments and rebuilds the show (the word box's button does this). */
   setWords(text: string): void;
   setTime(v: number): void;
@@ -261,6 +263,8 @@ interface WhenWherePreview3d {
   setLightPulse(enabled: boolean, periodSeconds?: number): void;
   /** Turn the opt-in 360° rotation on or off. A live try-out only — the workbench holds the exported setting. */
   setRotation(enabled: boolean): void;
+  /** Rebuild the show tilted toward the audience (0–45°, snapped to 5). A live try-out only — the workbench holds the exported setting. */
+  setPitch(degrees: number): void;
   /** A drone's Three.js position [-y, z, x] at time t (seconds). */
   sampleDrone(i: number, t: number): number[];
   /** Move the picture on screen by (dx, dy) pixels (right / down). */
@@ -357,6 +361,8 @@ interface WhenWhereSkycOptions {
   readonly lightPulse?: boolean;
   /** The light-pulse breathe period in seconds (3-10, default 4). Only read when lightPulse is on. */
   readonly lightPulsePeriodSeconds?: number;
+  /** Tilt the picture toward the audience: the top leans forward, so the picture faces viewers on the ground and its top sits lower (the vertical span shrinks by cos(pitch)). Degrees, 0-45, default 0. */
+  readonly pitchDegrees?: number;
   /** Turn the formation one full revolution around the vertical axis during the hold (default false). */
   readonly rotate360?: boolean;
   readonly title?: string;

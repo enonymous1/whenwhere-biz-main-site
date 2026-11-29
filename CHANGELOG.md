@@ -4,6 +4,38 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Tilt toward the audience, and a video-editor timeline — 2026-11-28 (no version bump)
+
+- 2026-11-28 — Pitch: a new `pitchDegrees` show option (0–45°,
+  default 0) tilts the picture toward the audience — the top leans
+  forward so the picture faces viewers on the ground, and the
+  vertical span shrinks by cosθ so the top sits lower under a
+  ceiling. The Grand finale at 30° goes from 3.3–76.7m swept to
+  8.2–71.8m. It is a real show option, not preview-only: a "Tilt
+  toward the audience" slider in the workbench export settings
+  (live stats, flows into the .skyc/.csv/.kmz and the preview
+  payload), the same slider in the preview (`setPitch` API), and it
+  composes with the star's size pulse, the finale's spin and the
+  360° yaw. The export's height stats, ground block and ceiling
+  warning all read the pitched heights; parked drones stay parked
+  and the dark-reconfigure transit is timed on the pitched
+  distances (a parking move grows when the picture tilts, because
+  the picture end moves and the parked end does not). Node harness
+  `ww-test-pitch.mjs` (12 checks) + browser harness
+  `ww-test-pitch-ui.mjs` (7 checks).
+- 2026-11-28 — Timeline: the preview's plain time slider is now a
+  video-editor timeline. A ruler marks every 10s (minor ticks
+  every 5s, the end labelled even when the total is not a multiple
+  of 5 — a 127s show ends at 2:07); the track is shaded by segment
+  — takeoff and landing dim, each hold gold with its moment's name,
+  each dark reconfigure black — with a gold bar at every segment
+  boundary. Click to seek, drag to scrub, and a click within a
+  second of a 5s mark or a boundary snaps onto it; arrows seek 1s
+  (Shift 10s), Home/End jump. The `setTime`/`setPlaying` API is
+  unchanged; the old `#timeRange` element is gone and the timeline
+  harness covers the clock behaviour plus the editor (13 checks).
+  Full suite green.
+
 ## Back link on the 3D preview, workbench top band goes full width — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The 3D preview gains a ← Back link at the top of

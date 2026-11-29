@@ -583,8 +583,13 @@ crossings.
   location" fills the latitude/longitude. Either page can also open
   the formation in the 3D preview
   (`preview-3d.html`, Three.js vendored locally, no CDN): the show as
-  glowing drones in a night sky, with a play/scrub timeline, orbit
-  camera (Audience / Top / Side), and the drones shown dim during
+  glowing drones in a night sky, with a video-editor timeline (a 10s
+  ruler; the show's segments shaded — takeoff, each moment, dark
+  reconfigures, landing — with a gold bar at each boundary; click to
+  seek with snap, drag to scrub), orbit camera (Audience / Top /
+  Side), a "Tilt toward the audience" slider (0–45° — the top leans
+  toward the viewers, so the picture faces them on the ground and
+  stands shorter under a ceiling), and the drones shown dim during
   takeoff and landing so the climb can be followed — their show
   lights are off then, and they light up in full colour when the
   picture forms. A word message split into moments flies the same

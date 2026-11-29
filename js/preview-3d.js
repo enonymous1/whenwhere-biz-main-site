@@ -82,6 +82,7 @@ function loadDesign(GEO) {
                 lightPulse: !!saved.options.lightPulse,
                 lightPulsePeriodSeconds: saved.options.lightPulsePeriodSeconds || 4,
                 rotate360: !!saved.options.rotate360,
+                pitchDegrees: saved.options.pitchDegrees || 0,
                 separatePoints: GEO.separatePoints,
             },
             shape: shape,
@@ -91,7 +92,7 @@ function loadDesign(GEO) {
     }
     return {
         design: { name: 'Interlocking hearts', points: GEO.heartPair(WHENWHERE_CONFIG.FLEET.heart) },
-        options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, rotate360: false, separatePoints: GEO.separatePoints },
+        options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30, lightPulse: false, lightPulsePeriodSeconds: 4, rotate360: false, pitchDegrees: 0, separatePoints: GEO.separatePoints },
         shape: 'heart',
         fromSaved: false,
         word: null,
@@ -398,6 +399,8 @@ function main() {
     var countValue = document.getElementById('countValue');
     var altRange = document.getElementById('altRange');
     var altValue = document.getElementById('altValue');
+    var pitchRange = document.getElementById('pitchRange');
+    var pitchValue = document.getElementById('pitchValue');
     var pulseCheck = document.getElementById('pulseCheck');
     var rotateCheck = document.getElementById('rotateCheck');
     var pulsePeriodRange = document.getElementById('pulsePeriodRange');
@@ -441,7 +444,7 @@ function main() {
     // The show is built with the same WhenWhereSkyc.buildShow the .skyc
     // export uses, so the 3D picture is the same show that flies. The
     // timeline keeps its place when it fits the new show — but the clock
-    // belongs to the show, not the page: the slider's range and the
+    // belongs to the show, not the page: the timeline's ruler, bands and
     // label follow the new total, and a time past the new end restarts
     // from takeoff. Before, neither was refreshed on a rebuild, so
     // switching from a 2:07 word show to the 1:30 hearts at 1:32 left
@@ -466,12 +469,10 @@ function main() {
         stats = built.stats;
         slideSchedule = built.slides;
         total = stats.totalSeconds;
-        if (timeRange) {
-            timeRange.max = String(total);
+        if (timeline) {
             if (t >= total)
                 t = 0;
-            timeRange.value = String(t);
-            updateTimeLabel();
+            renderTimeline();
         }
         drones = show.swarm.drones;
         n = drones.length;
@@ -813,7 +814,10 @@ function main() {
     // replays it from takeoff. It used to loop silently, so a show left
     // playing never ended and a switch mid-show restarted without
     // warning.
-    var timeRange = document.getElementById('timeRange');
+    var timeline = document.getElementById('timeline');
+    var timelineRuler = document.getElementById('timelineRuler');
+    var timelineTrack = document.getElementById('timelineTrack');
+    var timelinePlayhead = document.getElementById('timelinePlayhead');
     var timeLabel = document.getElementById('timeLabel');
     var playBtn = document.getElementById('playBtn');
     var dimToggle = document.getElementById('dimToggle');
@@ -823,25 +827,168 @@ function main() {
     var t = 0;
     var playing = true;
     var scrubbing = false;
-    timeRange.max = String(total);
-    timeRange.value = '0';
+    var wasPlaying = false;
+    // Snap targets: every 5s, plus every segment boundary (the gold
+    // bars). A click within a second of one lands on it exactly.
+    var snapPoints = [];
     function setPlaying(p) {
         // Pressing Play at the end of the show replays it from takeoff.
         if (p && t >= total) {
             t = 0;
-            timeRange.value = '0';
             updateTimeLabel();
         }
         playing = p;
         playBtn.textContent = playing ? 'Pause' : 'Play';
     }
     playBtn.addEventListener('click', function () { setPlaying(!playing); });
-    timeRange.addEventListener('input', function () { t = Number(timeRange.value); updateTimeLabel(); });
-    timeRange.addEventListener('pointerdown', function () { scrubbing = true; });
-    window.addEventListener('pointerup', function () { scrubbing = false; });
     function updateTimeLabel() {
         timeLabel.textContent = fmtTime(t) + ' / ' + fmtTime(total);
+        if (timelinePlayhead)
+            timelinePlayhead.style.left = (total > 0 ? (t / total) * 100 : 0) + '%';
+        if (timeline) {
+            timeline.setAttribute('aria-valuenow', String(Math.round(t * 10) / 10));
+            timeline.setAttribute('aria-valuetext', fmtTime(t) + ' of ' + fmtTime(total));
+        }
     }
+    // ---- The timeline: a video-editor ruler, not a plain slider. ----
+    // The ruler marks every 10s (minor ticks every 5s); the track is
+    // shaded by segment — takeoff and landing dim, each hold gold with
+    // its moment's name, each dark reconfigure black — and a gold bar
+    // stands at every segment boundary. Click to seek, drag to scrub,
+    // and a click within a second of a 5s mark or a boundary snaps
+    // onto it. Rebuilt on every show rebuild, so the bands always
+    // match the show on screen.
+    function renderTimeline() {
+        if (!timeline || !timelineRuler || !timelineTrack)
+            return;
+        timelineRuler.innerHTML = '';
+        for (var s = 0; s <= total; s += 5) {
+            var pct = (s / total) * 100;
+            if (s % 10 === 0 || s === total) {
+                var lab = document.createElement('span');
+                lab.className = 'tl-tick';
+                lab.style.left = pct + '%';
+                lab.textContent = fmtTime(s);
+                timelineRuler.appendChild(lab);
+            }
+            else {
+                var tick = document.createElement('span');
+                tick.className = 'tl-minor';
+                tick.style.left = pct + '%';
+                timelineRuler.appendChild(tick);
+            }
+        }
+        // The end of the show gets its own label when the total is not a
+        // multiple of 5 — a 127s show ends at 2:07, not 2:00.
+        if (total % 5 !== 0) {
+            var endLab = document.createElement('span');
+            endLab.className = 'tl-tick';
+            endLab.style.left = '100%';
+            endLab.textContent = fmtTime(total);
+            timelineRuler.appendChild(endLab);
+        }
+        var old = timelineTrack.querySelectorAll('.timeline-band, .timeline-snap');
+        for (var o = 0; o < old.length; o++)
+            old[o].remove();
+        var bands = [{ start: 0, end: 30, cls: 'timeline-band-takeoff' }];
+        for (var i = 0; i < slideSchedule.length; i++) {
+            var w = slideSchedule[i];
+            bands.push({ start: w.startSeconds, end: w.endSeconds, cls: 'timeline-band-hold', label: w.label });
+            if (i + 1 < slideSchedule.length)
+                bands.push({ start: w.endSeconds, end: slideSchedule[i + 1].startSeconds, cls: 'timeline-band-transit' });
+        }
+        bands.push({ start: total - 30, end: total, cls: 'timeline-band-landing' });
+        snapPoints = [];
+        for (var g = 0; g <= total; g += 5)
+            snapPoints.push(g);
+        for (var b = 0; b < bands.length; b++) {
+            var band = document.createElement('div');
+            band.className = 'timeline-band ' + bands[b].cls;
+            band.style.left = (bands[b].start / total) * 100 + '%';
+            band.style.width = ((bands[b].end - bands[b].start) / total) * 100 + '%';
+            if (bands[b].label && (bands[b].end - bands[b].start) / total >= 0.08) {
+                var bl = document.createElement('span');
+                bl.className = 'timeline-band-label';
+                bl.textContent = bands[b].label;
+                band.appendChild(bl);
+            }
+            timelineTrack.appendChild(band);
+            var edge = bands[b].start;
+            if (edge > 0 && edge < total) {
+                if (snapPoints.indexOf(edge) === -1)
+                    snapPoints.push(edge);
+                var bar = document.createElement('div');
+                bar.className = 'timeline-snap';
+                bar.style.left = (edge / total) * 100 + '%';
+                timelineTrack.appendChild(bar);
+            }
+        }
+        snapPoints.sort(function (a, b) { return a - b; });
+        timeline.setAttribute('aria-valuemax', String(total));
+        updateTimeLabel();
+    }
+    function snapTime(v) {
+        for (var i = 0; i < snapPoints.length; i++) {
+            if (Math.abs(v - snapPoints[i]) <= 1)
+                return snapPoints[i];
+        }
+        return v;
+    }
+    function seekFromPointer(e) {
+        var rect = timelineTrack.getBoundingClientRect();
+        var f = (e.clientX - rect.left) / rect.width;
+        f = Math.max(0, Math.min(1, f));
+        t = snapTime(f * total);
+        updateTimeLabel();
+    }
+    timeline.addEventListener('pointerdown', function (e) {
+        wasPlaying = playing;
+        setPlaying(false);
+        scrubbing = true;
+        try {
+            timeline.setPointerCapture(e.pointerId);
+        }
+        catch (err) { /* a synthetic event carries no live pointer to capture */ }
+        seekFromPointer(e);
+    });
+    timeline.addEventListener('pointermove', function (e) {
+        if (scrubbing)
+            seekFromPointer(e);
+    });
+    timeline.addEventListener('pointerup', function () {
+        scrubbing = false;
+        if (wasPlaying)
+            setPlaying(true);
+    });
+    window.addEventListener('pointerup', function () { scrubbing = false; });
+    timeline.addEventListener('keydown', function (e) {
+        var step = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowLeft') {
+            t = Math.max(0, t - step);
+            updateTimeLabel();
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        else if (e.key === 'ArrowRight') {
+            t = Math.min(total, t + step);
+            updateTimeLabel();
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        else if (e.key === 'Home') {
+            t = 0;
+            updateTimeLabel();
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        else if (e.key === 'End') {
+            t = total;
+            updateTimeLabel();
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    });
+    renderTimeline();
     // Skybrush [x (front), y (left), z (up)] -> Three.js (-y, z, x).
     function sampleDrone(i, time) {
         var p = WhenWhereSkyc.sampleTrajectory(trajs[i], time);
@@ -910,7 +1057,6 @@ function main() {
                 t = total;
                 setPlaying(false);
             }
-            timeRange.value = String(t);
             updateTimeLabel();
         }
         // The title names the moment on screen: the slide's name during
@@ -1185,6 +1331,28 @@ function main() {
             clearTimeout(altTimer);
         altTimer = setTimeout(function () { setAltitude(alt); }, 150);
     });
+    // The pitch slider: tilts the picture toward the audience. A live
+    // try-out like the altitude — it rebuilds the show with the tilt,
+    // and works for words as well as shapes. The readout updates at
+    // once while dragging; the rebuild is debounced.
+    function setPitch(degrees) {
+        degrees = Math.max(0, Math.min(45, degrees));
+        degrees = Math.round(degrees / 5) * 5;
+        pitchRange.value = String(degrees);
+        pitchValue.textContent = degrees + '°';
+        currentOptions.pitchDegrees = degrees;
+        buildShowState(currentDesign);
+    }
+    pitchRange.value = String(currentOptions.pitchDegrees || 0);
+    pitchValue.textContent = (currentOptions.pitchDegrees || 0) + '°';
+    var pitchTimer = null;
+    pitchRange.addEventListener('input', function () {
+        var degrees = Number(pitchRange.value);
+        pitchValue.textContent = degrees + '°';
+        if (pitchTimer)
+            clearTimeout(pitchTimer);
+        pitchTimer = setTimeout(function () { setPitch(degrees); }, 150);
+    });
     // ---- Light pulse: a live try-out of the opt-in breathe. ----
     // Starts at whatever the workbench saved (or off, for the demo and
     // old saves). Flipping it rebuilds the show with the pulse on or
@@ -1251,11 +1419,13 @@ function main() {
         },
         get slideLabels() { return slideSchedule.map(function (s) { return s.label; }); },
         setWords: showWords,
-        setTime: function (v) { t = Math.max(0, Math.min(v, total)); timeRange.value = String(t); updateTimeLabel(); },
+        setTime: function (v) { t = Math.max(0, Math.min(v, total)); updateTimeLabel(); },
         setPlaying: setPlaying,
         setCount: setCount,
         setShape: setShape,
         setAltitude: setAltitude,
+        get pitch() { return currentOptions.pitchDegrees || 0; },
+        setPitch: setPitch,
         get lightPulse() { return !!currentOptions.lightPulse; },
         setLightPulse: setLightPulse,
         get rotate360() { return !!currentOptions.rotate360; },

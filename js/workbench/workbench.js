@@ -471,6 +471,7 @@ if (!RULES) {
     var spacingRange = document.getElementById('spacingRange');
     var takeoffSpacingRange = document.getElementById('takeoffSpacingRange');
     var altitudeRange = document.getElementById('altitudeRange');
+    var pitchRange = document.getElementById('pitchRange');
     var holdRange = document.getElementById('holdRange');
     var lightPulseCheck = document.getElementById('lightPulseCheck');
     var rotate360Check = document.getElementById('rotate360Check');
@@ -618,6 +619,7 @@ if (!RULES) {
             spacing: Number(spacingRange.value),
             takeoffSpacing: Number(takeoffSpacingRange.value),
             altitude: Number(altitudeRange.value),
+            pitchDegrees: Number(pitchRange.value),
             holdSeconds: Number(holdRange.value),
             lightPulse: lightPulseCheck.checked,
             lightPulsePeriodSeconds: Number(lightPulsePeriodRange.value),
@@ -697,6 +699,7 @@ if (!RULES) {
     bindExportRange(spacingRange, 'spacingVal', function (v) { return v + 'm'; });
     bindExportRange(takeoffSpacingRange, 'takeoffSpacingVal', function (v) { return v + 'm'; });
     bindExportRange(altitudeRange, 'altitudeVal', function (v) { return v + 'm'; });
+    bindExportRange(pitchRange, 'pitchVal', function (v) { return v + '°'; });
     bindExportRange(holdRange, 'holdVal', function (v) { return v + 's'; });
     // The light pulse is off by default, so its period slider starts
     // disabled; ticking the box enables it.

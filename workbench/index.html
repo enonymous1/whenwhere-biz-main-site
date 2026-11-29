@@ -144,6 +144,10 @@
         <input id="altitudeRange" type="range" min="20" max="100" step="5" value="40" />
       </div>
       <div class="field">
+        <label for="pitchRange"><span class="tip" tabindex="0" data-tip="Tilt the picture toward the audience — the top leans forward, so the picture faces viewers standing on the ground below it. The top also sits lower: a 70m picture at 30° stands about 61m tall. 0° is upright, 45° is the most it leans.">Tilt toward the audience</span> <output id="pitchVal">0°</output></label>
+        <input id="pitchRange" type="range" min="0" max="45" step="5" value="0" />
+      </div>
+      <div class="field">
         <label for="holdRange"><span class="tip" tabindex="0" data-tip="How long the finished shape is held in the air, in seconds. The full show is 30s up, this hold, then 30s down.">Hold time</span> <output id="holdVal">30s</output></label>
         <input id="holdRange" type="range" min="10" max="120" step="5" value="30" />
       </div>

@@ -434,6 +434,7 @@ if (!RULES) {
   var spacingRange = document.getElementById('spacingRange') as HTMLInputElement;
   var takeoffSpacingRange = document.getElementById('takeoffSpacingRange') as HTMLInputElement;
   var altitudeRange = document.getElementById('altitudeRange') as HTMLInputElement;
+  var pitchRange = document.getElementById('pitchRange') as HTMLInputElement;
   var holdRange = document.getElementById('holdRange') as HTMLInputElement;
   var lightPulseCheck = document.getElementById('lightPulseCheck') as HTMLInputElement;
   var rotate360Check = document.getElementById('rotate360Check') as HTMLInputElement;
@@ -567,6 +568,7 @@ if (!RULES) {
       spacing: Number(spacingRange.value),
       takeoffSpacing: Number(takeoffSpacingRange.value),
       altitude: Number(altitudeRange.value),
+      pitchDegrees: Number(pitchRange.value),
       holdSeconds: Number(holdRange.value),
       lightPulse: lightPulseCheck.checked,
       lightPulsePeriodSeconds: Number(lightPulsePeriodRange.value),
@@ -634,6 +636,7 @@ if (!RULES) {
   bindExportRange(spacingRange, 'spacingVal', function (v) { return v + 'm'; });
   bindExportRange(takeoffSpacingRange, 'takeoffSpacingVal', function (v) { return v + 'm'; });
   bindExportRange(altitudeRange, 'altitudeVal', function (v) { return v + 'm'; });
+  bindExportRange(pitchRange, 'pitchVal', function (v) { return v + '°'; });
   bindExportRange(holdRange, 'holdVal', function (v) { return v + 's'; });
   // The light pulse is off by default, so its period slider starts
   // disabled; ticking the box enables it.

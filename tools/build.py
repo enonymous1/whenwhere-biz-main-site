@@ -6,7 +6,7 @@ what is left of the generator: it makes sure every photo the page
 references meets the site's spec (hero at most 1248px wide, occasion
 cards at most 900px; JPEG quality 80, progressive), syncs each <img>
 tag's width and height attributes to the file on disk, and validates
-the page (the generated config.js and studio.js through `node --check`
+the page (the generated js/config.js and js/studio.js through `node --check`
 — the sources are src/config.ts and src/studio.ts, compiled by `npm run build`,
 the fleet counts, and that no inline executable script remains — the
 Content Security Policy allows script-src 'self' only).
@@ -118,8 +118,8 @@ def _validate_built_html(html):
     exporter, reused here for the preview's compliance line), and
     src/studio.ts (the machinery) — compiled to the .js files the page
     loads by `npm run build`, so a typo in any of them would ship
-    silently without this. Check the page loads config.js before rules.js
-    before geometry.js before skyc.js before studio.js, carries no
+    silently without this. Check the page loads js/config.js before js/rules.js
+    before js/geometry.js before js/workbench/skyc.js before js/studio.js, carries no
     inline executable script (the Content Security Policy allows
     script-src 'self' only), and run all five generated .js files
     through `node --check` when node is available; also assert the
@@ -127,45 +127,45 @@ def _validate_built_html(html):
     """
     # the button labels are filled from FLEET at load, so check the wiring
     # (data-fleet spans) in the page and the source (the FLEET map) in
-    # config.js, not a literal "80 drones" string, which appears in
+    # js/config.js, not a literal "80 drones" string, which appears in
     # neither.
     for key, count in (("heart", 80), ("rings", 100), ("glass", 60),
                        ("star", 120), ("finale", 180)):
         assert f'data-fleet="{key}"' in html, f"fleet button missing for {key}"
-    assert '<script src="config.js">' in html, "index.html does not load config.js"
-    assert '<script src="rules.js">' in html, "index.html does not load rules.js"
-    assert '<script src="geometry.js">' in html, "index.html does not load geometry.js"
-    assert '<script src="workbench/skyc.js">' in html, "index.html does not load workbench/skyc.js"
-    assert '<script src="studio.js">' in html, "index.html does not load studio.js"
-    assert html.index('<script src="config.js">') < html.index('<script src="rules.js">'), \
-        "config.js must load before rules.js"
-    assert html.index('<script src="rules.js">') < html.index('<script src="geometry.js">'), \
-        "rules.js must load before geometry.js"
-    assert html.index('<script src="geometry.js">') < html.index('<script src="workbench/skyc.js">'), \
-        "geometry.js must load before workbench/skyc.js"
-    assert html.index('<script src="workbench/skyc.js">') < html.index('<script src="studio.js">'), \
-        "workbench/skyc.js must load before studio.js"
+    assert '<script src="js/config.js">' in html, "index.html does not load js/config.js"
+    assert '<script src="js/rules.js">' in html, "index.html does not load js/rules.js"
+    assert '<script src="js/geometry.js">' in html, "index.html does not load js/geometry.js"
+    assert '<script src="js/workbench/skyc.js">' in html, "index.html does not load js/workbench/skyc.js"
+    assert '<script src="js/studio.js">' in html, "index.html does not load js/studio.js"
+    assert html.index('<script src="js/config.js">') < html.index('<script src="js/rules.js">'), \
+        "js/config.js must load before js/rules.js"
+    assert html.index('<script src="js/rules.js">') < html.index('<script src="js/geometry.js">'), \
+        "js/rules.js must load before js/geometry.js"
+    assert html.index('<script src="js/geometry.js">') < html.index('<script src="js/workbench/skyc.js">'), \
+        "js/geometry.js must load before js/workbench/skyc.js"
+    assert html.index('<script src="js/workbench/skyc.js">') < html.index('<script src="js/studio.js">'), \
+        "js/workbench/skyc.js must load before js/studio.js"
     assert '<link rel="stylesheet" href="style.css"' in html, "index.html does not link style.css"
     style = BASE / "style.css"
     assert style.is_file(), "style.css missing"
     for m in re.finditer(r"<script\b[^>]*>", html):
         tag = m.group(0)
         assert "src=" in tag or "application/ld+json" in tag, \
-            f"inline executable <script> found — move it to studio.js (CSP allows script-src 'self' only): {tag[:80]!r}"
-    config = BASE / "config.js"
-    assert config.is_file(), "config.js missing"
+            f"inline executable <script> found — move it to js/studio.js (CSP allows script-src 'self' only): {tag[:80]!r}"
+    config = BASE / "js" / "config.js"
+    assert config.is_file(), "js/config.js missing"
     config_text = config.read_text(encoding="utf-8")
     for key, count in (("heart", 80), ("rings", 100), ("glass", 60),
                        ("star", 120), ("finale", 180)):
         assert f"{key}: {count}" in config_text, f"FLEET count missing for {key}"
-    studio = BASE / "studio.js"
-    assert studio.is_file(), "studio.js missing"
-    geometry = BASE / "geometry.js"
-    assert geometry.is_file(), "geometry.js missing"
-    rules = BASE / "rules.js"
-    assert rules.is_file(), "rules.js missing"
-    skyc = BASE / "workbench" / "skyc.js"
-    assert skyc.is_file(), "workbench/skyc.js missing"
+    studio = BASE / "js" / "studio.js"
+    assert studio.is_file(), "js/studio.js missing"
+    geometry = BASE / "js" / "geometry.js"
+    assert geometry.is_file(), "js/geometry.js missing"
+    rules = BASE / "js" / "rules.js"
+    assert rules.is_file(), "js/rules.js missing"
+    skyc = BASE / "js" / "workbench" / "skyc.js"
+    assert skyc.is_file(), "js/workbench/skyc.js missing"
     node = shutil.which("node")
     if not node:
         print("WARNING: node not found — skipping JS syntax check (install node to enable it)")
@@ -181,51 +181,51 @@ def _validate_workbench():
 
     The workbench (workbench/index.html) is a second page in the same
     repo: it loads the shared config + geometry + skyc exporter from
-    the repo root and its own workbench.js — all compiled from their
+    js/ and its own js/workbench/workbench.js — all compiled from their
     .ts sources by `npm run build`. Same rules as the main
     page — config before geometry before skyc.js before workbench.js,
     no inline executable script (there is no CSP on the workbench, but
     the rule keeps the scripts checkable), the page carries noindex
-    (it is unlisted), and the generated workbench.js + skyc.js pass
-    node --check.
+    (it is unlisted), and the generated js/workbench/workbench.js +
+    js/workbench/skyc.js pass node --check.
     """
     wb = BASE / "workbench" / "index.html"
     assert wb.is_file(), "workbench/index.html missing"
     html = wb.read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex"' in html, \
         "workbench/index.html must carry noindex (it is unlisted)"
-    assert '<script src="../config.js">' in html, "workbench does not load ../config.js"
-    assert '<script src="../rules.js">' in html, "workbench does not load ../rules.js"
-    assert '<script src="../geometry.js">' in html, "workbench does not load ../geometry.js"
-    assert '<script src="skyc.js">' in html, "workbench does not load skyc.js"
-    assert '<script src="workbench.js">' in html, "workbench does not load workbench.js"
+    assert '<script src="../js/config.js">' in html, "workbench does not load ../js/config.js"
+    assert '<script src="../js/rules.js">' in html, "workbench does not load ../js/rules.js"
+    assert '<script src="../js/geometry.js">' in html, "workbench does not load ../js/geometry.js"
+    assert '<script src="../js/workbench/skyc.js">' in html, "workbench does not load ../js/workbench/skyc.js"
+    assert '<script src="../js/workbench/workbench.js">' in html, "workbench does not load ../js/workbench/workbench.js"
     assert '<script src="../vendor/leaflet/leaflet.js">' in html, "workbench does not load the vendored Leaflet"
-    assert '<script src="venue-map.js">' in html, "workbench does not load venue-map.js"
+    assert '<script src="../js/workbench/venue-map.js">' in html, "workbench does not load ../js/workbench/venue-map.js"
     assert '<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"' in html, "workbench does not link the vendored Leaflet CSS"
-    assert html.index('<script src="../config.js">') < html.index('<script src="../rules.js">'), \
-        "workbench: config.js must load before rules.js"
-    assert html.index('<script src="../rules.js">') < html.index('<script src="../geometry.js">'), \
-        "workbench: rules.js must load before geometry.js"
-    assert html.index('<script src="../geometry.js">') < html.index('<script src="skyc.js">'), \
-        "workbench: geometry.js must load before skyc.js"
-    assert html.index('<script src="skyc.js">') < html.index('<script src="workbench.js">'), \
-        "workbench: skyc.js must load before workbench.js"
-    assert html.index('<script src="workbench.js">') < html.index('<script src="../vendor/leaflet/leaflet.js">'), \
-        "workbench: workbench.js must load before leaflet.js"
-    assert html.index('<script src="../vendor/leaflet/leaflet.js">') < html.index('<script src="venue-map.js">'), \
-        "workbench: leaflet.js must load before venue-map.js"
+    assert html.index('<script src="../js/config.js">') < html.index('<script src="../js/rules.js">'), \
+        "workbench: js/config.js must load before js/rules.js"
+    assert html.index('<script src="../js/rules.js">') < html.index('<script src="../js/geometry.js">'), \
+        "workbench: js/rules.js must load before js/geometry.js"
+    assert html.index('<script src="../js/geometry.js">') < html.index('<script src="../js/workbench/skyc.js">'), \
+        "workbench: js/geometry.js must load before js/workbench/skyc.js"
+    assert html.index('<script src="../js/workbench/skyc.js">') < html.index('<script src="../js/workbench/workbench.js">'), \
+        "workbench: js/workbench/skyc.js must load before js/workbench/workbench.js"
+    assert html.index('<script src="../js/workbench/workbench.js">') < html.index('<script src="../vendor/leaflet/leaflet.js">'), \
+        "workbench: js/workbench/workbench.js must load before leaflet.js"
+    assert html.index('<script src="../vendor/leaflet/leaflet.js">') < html.index('<script src="../js/workbench/venue-map.js">'), \
+        "workbench: leaflet.js must load before js/workbench/venue-map.js"
     assert '<link rel="stylesheet" href="style.css"' in html, "workbench does not link style.css"
     assert (BASE / "workbench" / "style.css").is_file(), "workbench/style.css missing"
     for m in re.finditer(r"<script\b[^>]*>", html):
         tag = m.group(0)
         assert "src=" in tag, \
-            f"inline executable <script> in workbench — move it to workbench.js: {tag[:80]!r}"
-    wbjs = BASE / "workbench" / "workbench.js"
-    assert wbjs.is_file(), "workbench/workbench.js missing"
-    skycjs = BASE / "workbench" / "skyc.js"
-    assert skycjs.is_file(), "workbench/skyc.js missing"
-    venuejs = BASE / "workbench" / "venue-map.js"
-    assert venuejs.is_file(), "workbench/venue-map.js missing"
+            f"inline executable <script> in workbench — move it to js/workbench/workbench.js: {tag[:80]!r}"
+    wbjs = BASE / "js" / "workbench" / "workbench.js"
+    assert wbjs.is_file(), "js/workbench/workbench.js missing"
+    skycjs = BASE / "js" / "workbench" / "skyc.js"
+    assert skycjs.is_file(), "js/workbench/skyc.js missing"
+    venuejs = BASE / "js" / "workbench" / "venue-map.js"
+    assert venuejs.is_file(), "js/workbench/venue-map.js missing"
     leafletjs = BASE / "vendor" / "leaflet" / "leaflet.js"
     assert leafletjs.is_file(), "vendor/leaflet/leaflet.js missing (Leaflet, vendored)"
     leafletcss = BASE / "vendor" / "leaflet" / "leaflet.css"
@@ -234,8 +234,8 @@ def _validate_workbench():
     if not node:
         print("WARNING: node not found — skipping workbench JS syntax check (install node to enable it)")
         return
-    rulesjs = BASE / "rules.js"
-    assert rulesjs.is_file(), "rules.js missing"
+    rulesjs = BASE / "js" / "rules.js"
+    assert rulesjs.is_file(), "js/rules.js missing"
     for js in (wbjs, skycjs, rulesjs, venuejs, leafletjs):
         r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
         assert r.returncode == 0, f"{js.name} failed node --check:\n{r.stderr}"
@@ -247,41 +247,41 @@ def _validate_preview():
 
     The preview (preview-3d.html) is a third page in the same repo: it
     loads the shared config + rules + geometry + skyc exporter from the
-    repo root and its own preview-3d.js (an ES module, which imports
+    js/ and its own js/preview-3d.js (an ES module, which imports
     the vendored Three.js core) — all compiled from their .ts sources
     by `npm run build`. Same rules as the other pages —
     config before rules before geometry before skyc.js before
     preview-3d.js, no inline executable script (the Content Security
     Policy allows script-src 'self' only), the page carries noindex
     (it is a tool, not a landing page), the vendored Three.js exists,
-    and the generated preview-3d.js passes node --check.
+    and the generated js/preview-3d.js passes node --check.
     """
     pv = BASE / "preview-3d.html"
     assert pv.is_file(), "preview-3d.html missing"
     html = pv.read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex"' in html, \
         "preview-3d.html must carry noindex (it is a tool, not a landing page)"
-    assert '<script src="config.js">' in html, "preview does not load config.js"
-    assert '<script src="rules.js">' in html, "preview does not load rules.js"
-    assert '<script src="geometry.js">' in html, "preview does not load geometry.js"
-    assert '<script src="workbench/skyc.js">' in html, "preview does not load workbench/skyc.js"
-    assert '<script type="module" src="preview-3d.js">' in html, "preview does not load preview-3d.js"
-    assert html.index('<script src="config.js">') < html.index('<script src="rules.js">'), \
-        "preview: config.js must load before rules.js"
-    assert html.index('<script src="rules.js">') < html.index('<script src="geometry.js">'), \
-        "preview: rules.js must load before geometry.js"
-    assert html.index('<script src="geometry.js">') < html.index('<script src="workbench/skyc.js">'), \
-        "preview: geometry.js must load before skyc.js"
-    assert html.index('<script src="workbench/skyc.js">') < html.index('<script type="module" src="preview-3d.js">'), \
-        "preview: skyc.js must load before preview-3d.js"
+    assert '<script src="js/config.js">' in html, "preview does not load js/config.js"
+    assert '<script src="js/rules.js">' in html, "preview does not load js/rules.js"
+    assert '<script src="js/geometry.js">' in html, "preview does not load js/geometry.js"
+    assert '<script src="js/workbench/skyc.js">' in html, "preview does not load js/workbench/skyc.js"
+    assert '<script type="module" src="js/preview-3d.js">' in html, "preview does not load js/preview-3d.js"
+    assert html.index('<script src="js/config.js">') < html.index('<script src="js/rules.js">'), \
+        "preview: js/config.js must load before js/rules.js"
+    assert html.index('<script src="js/rules.js">') < html.index('<script src="js/geometry.js">'), \
+        "preview: js/rules.js must load before js/geometry.js"
+    assert html.index('<script src="js/geometry.js">') < html.index('<script src="js/workbench/skyc.js">'), \
+        "preview: js/geometry.js must load before js/workbench/skyc.js"
+    assert html.index('<script src="js/workbench/skyc.js">') < html.index('<script type="module" src="js/preview-3d.js">'), \
+        "preview: js/workbench/skyc.js must load before js/preview-3d.js"
     for m in re.finditer(r"<script\b[^>]*>", html):
         tag = m.group(0)
         assert "src=" in tag, \
-            f"inline executable <script> in preview — move it to preview-3d.js: {tag[:80]!r}"
+            f"inline executable <script> in preview — move it to js/preview-3d.js: {tag[:80]!r}"
     three = BASE / "vendor" / "three" / "three.module.min.js"
     assert three.is_file(), "vendor/three/three.module.min.js missing (Three.js core, vendored)"
-    pvjs = BASE / "preview-3d.js"
-    assert pvjs.is_file(), "preview-3d.js missing"
+    pvjs = BASE / "js" / "preview-3d.js"
+    assert pvjs.is_file(), "js/preview-3d.js missing"
     node = shutil.which("node")
     if not node:
         print("WARNING: node not found — skipping preview JS syntax check (install node to enable it)")

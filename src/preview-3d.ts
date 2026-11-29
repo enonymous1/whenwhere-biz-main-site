@@ -33,7 +33,7 @@
 // Three.js has no bundled types here — the import is declared as
 // any in src/vendor/three/three.module.min.d.ts, so every THREE.* use
 // is unchecked.
-import * as THREE from './vendor/three/three.module.min.js';
+import * as THREE from '../vendor/three/three.module.min.js';
 
 var PREVIEW_KEY = 'wwPreview3D';
 // How bright a drone is while its show lights are off (takeoff /

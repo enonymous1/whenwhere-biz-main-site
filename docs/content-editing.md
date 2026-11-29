@@ -209,7 +209,7 @@ page's Content Security Policy allows that redirect through a
 `https://*.googleusercontent.com` entry in `connect-src`. If the
 Sheet is ever re-published under a new link, the redirect host changes
 with it — but the wildcard still covers it, so only `CONTENT_CSV_URL`
-in `config.js` needs updating, not the policy.
+in `js/config.js` needs updating, not the policy.
 
 ## What's not in the Sheet
 
@@ -217,7 +217,7 @@ Some things are app behaviour, not copy, and stay in the code:
 
 - **Nav labels** (Home, Occasions, Packages, …) — structural.
 - **The Formation Studio's shape buttons and drone counts** — the
-  counts come from `FLEET` in `config.js`; the buttons are the app.
+  counts come from `FLEET` in `js/config.js`; the buttons are the app.
 - **The submit button and the form note** — the form's mode sets them
   in JS (the note changes depending on whether the inquiry endpoint
   is configured).
@@ -259,9 +259,9 @@ other code change.
 - **`docs/content.csv` is the Sheet's seed.** It's the table as of the
   last push. If the Sheet is ever lost, paste this file into a new
   Sheet, publish it, and put the new link in `CONTENT_CSV_URL` in
-  `config.js`.
+  `js/config.js`.
 - **If the Sheet is re-published under a new link**, update
-  `CONTENT_CSV_URL` in `config.js` and push — the page reads that
+  `CONTENT_CSV_URL` in `js/config.js` and push — the page reads that
   one URL. The CSP wildcard already covers the new redirect host.
 - **Adding a new editable bit:** tag the element, add the row to the
   Sheet and to `content.json`, push. The loader needs no code change.

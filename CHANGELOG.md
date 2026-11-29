@@ -4,6 +4,22 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Generated scripts move into js/ — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The eight emitted `.js` files the pages load move out
+  of the repo root and into `js/` (`js/config.js`, `js/rules.js`,
+  `js/geometry.js`, `js/studio.js`, `js/preview-3d.js`,
+  `js/workbench/{workbench,skyc,venue-map}.js`); the root now holds
+  only the two pages, the stylesheet and the project files. `tsconfig`
+  emits into `js/` (`outDir "js"`), the preview's Three.js import is
+  `../vendor/three/three.module.min.js` so the emitted module still
+  resolves to the vendored core, and the script tags in all three
+  pages, `tools/build.py`, the workflow's freshness check, the README
+  and the docs point at the new paths. No behaviour change: typecheck,
+  build, geometry (87), both smokes, the HTTP smoke, workbench,
+  skyc2, effects, slides, dropdown, word-slides, winter, garland and
+  word-row checks all pass on the moved tree.
+
 ## Garland lights on the tree, and the word box hides for shapes — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The workbench gains a second tree version to demo

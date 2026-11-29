@@ -3,9 +3,9 @@
   // geometry.ts + studio.ts + workbench/workbench.ts +
   // workbench/skyc.ts + workbench/venue-map.ts + preview-3d.ts, with
   // the shared types in types.ts). tsc emits the .js files the pages
-  // load at the repo root (outDir "." with rootDir "src", so
-  // src/config.ts -> config.js and src/workbench/skyc.ts ->
-  // workbench/skyc.js), and the emitted .js are COMMITTED — a gitignored
+  // load into js/ (outDir "js" with rootDir "src", so
+  // src/config.ts -> js/config.js and src/workbench/skyc.ts ->
+  // js/workbench/skyc.js), and the emitted .js are COMMITTED — a gitignored
   // .js would not reach the Pages artifact, so the deployed site
   // would have no scripts. `npm run build` runs this;
   // `npm run typecheck` checks without emitting.
@@ -25,8 +25,8 @@
   // import/export). The Three.js import is declared as any in
   // src/vendor/three/three.module.min.d.ts — that file sits at
   // src/vendor/three/ so the src/ import resolves to it, while the
-  // emitted preview-3d.js at the repo root resolves the same
-  // './vendor/three/three.module.min.js' specifier to vendor/three/.
+  // emitted preview-3d.js in js/ resolves the same
+  // '../vendor/three/three.module.min.js' specifier to vendor/three/.
   "compilerOptions": {
     "target": "ES2020",
     "module": "ESNext",
@@ -34,7 +34,7 @@
     "strict": false,
     "forceConsistentCasingInFileNames": true,
     "rootDir": "src",
-    "outDir": "."
+    "outDir": "js"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules"]

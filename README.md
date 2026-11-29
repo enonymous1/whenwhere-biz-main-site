@@ -14,8 +14,8 @@ the latest deploy went green.
 ## Description
 
 A single static page (`index.html`, ~32 KB) plus `style.css` (~13 KB),
-`studio.js` (~38 KB, the page's JavaScript), `geometry.js` (~29 KB,
-the formation geometry — see below) and `config.js` (~3 KB, the
+`js/studio.js` (~38 KB, the page's JavaScript), `js/geometry.js` (~29 KB,
+the formation geometry — see below) and `js/config.js` (~3 KB, the
 launch settings), no framework, no build step to view it) with:
 
 - **Hero + six occasion cards** — weddings, vineyards & wineries,
@@ -224,10 +224,10 @@ The pure geometry functions are exposed as
 `window.WHENWHERE.geometry` and covered by the geometry unit tests.
 
 The build fails loudly (non-zero exit) on a missing or corrupt photo,
-and it validates the result: it runs `config.js`, `geometry.js`, and
-`studio.js` through `node --check` when Node is available, asserts the
+and it validates the result: it runs `js/config.js`, `js/geometry.js`, and
+`js/studio.js` through `node --check` when Node is available, asserts the
 load order (config → geometry → studio), and asserts the fleet
-counts are present in `config.js`. A rebuild with nothing changed is a no-op. Run it from any
+counts are present in `js/config.js`. A rebuild with nothing changed is a no-op. Run it from any
 directory — paths resolve from the script's own location.
 
 ### Editing the site content (Google Sheets)
@@ -240,8 +240,8 @@ unchanged if the Sheet is unreachable.
 
 **How it works:** every editable bit of copy is tagged in the HTML
 with `data-content="key"` (text) or `data-content-img="key"` (an
-`<img>`). A loader at the end of `studio.js` fetches the content and
-applies it. The content source is `CONTENT_CSV_URL` in `config.js`;
+`<img>`). A loader at the end of `js/studio.js` fetches the content and
+applies it. The content source is `CONTENT_CSV_URL` in `js/config.js`;
 when it is blank the page reads `content.json` beside `index.html`
 instead. Blank cells are ignored, so a half-filled Sheet never wipes
 text. The page's Content Security Policy allows the content fetch:
@@ -271,7 +271,7 @@ to the CSP's `img-src` in `index.html`, which currently allows
    `docs/content.csv` — File → Import → Upload, or paste the rows.
 2. File → Share → Publish to web → choose the Sheet, format CSV,
    Publish. Copy the link.
-3. Paste the link as `CONTENT_CSV_URL` in `config.js` and push once.
+3. Paste the link as `CONTENT_CSV_URL` in `js/config.js` and push once.
    After that, editing the Sheet updates the page with no redeploy
    (the page fetches with `no-store`, so edits show on the next load).
 
@@ -279,7 +279,7 @@ to the CSP's `img-src` in `index.html`, which currently allows
 occasions, studio intro, packages, how it works, why drones, FAQ,
 form labels, footer) and the seven photos. Not in it: the nav labels,
 the studio's shape buttons and drone counts (those are driven by
-`FLEET` in `config.js`), the submit button and form note (both set by
+`FLEET` in `js/config.js`), the submit button and form note (both set by
 the form's mode in JS), the send-failure result panel, the validation
 messages, and the checkbox/radio option labels (they contain the
 inputs, so overriding their text would wipe the control). To add a new
@@ -371,21 +371,21 @@ scrollbar shows).
 ### Configuration — the two things to set before launch
 
 Everything launch-specific lives in one place, `WHENWHERE_CONFIG`, in
-`config.js` (loaded before `studio.js`, which reads it and fails loudly
+`js/config.js` (loaded before `js/studio.js`, which reads it and fails loudly
 if it is missing):
 
 ```js
 window.WHENWHERE_CONFIG = {
-  // the deployed Apps Script Web app URL — set in config.js
+  // the deployed Apps Script Web app URL — set in js/config.js
   INQUIRY_ENDPOINT: '<the deployed Apps Script Web app URL>'
   // ... plus FLEET, COLORS, PALETTES, COOLDOWN_MS, INQUIRY_KEY,
-  // DATE_MIN_DAYS_AHEAD, DATE_MIN_FLOOR — see config.js
+  // DATE_MIN_DAYS_AHEAD, DATE_MIN_FLOOR — see js/config.js
 };
 ```
 
 The endpoint is connected: the live form saves to the private Sheet and
 emails you. If the Apps Script deployment is ever replaced, paste the
-new URL as `INQUIRY_ENDPOINT` in `config.js` and push.
+new URL as `INQUIRY_ENDPOINT` in `js/config.js` and push.
 
 - **No business inbox is set up yet**, so the page lists no email address:
   the brand and footer link to the main site
@@ -394,7 +394,7 @@ new URL as `INQUIRY_ENDPOINT` in `config.js` and push.
   business inbox is added later, that is when a contact email belongs
   here.
 - **Fleet counts** are the single source of truth in `FLEET` (in
-  `config.js`): the count tags on the formation buttons are filled
+  `js/config.js`): the count tags on the formation buttons are filled
   from it at load, so the labels can never drift from the real counts.
 
 ## Deployment
@@ -434,7 +434,7 @@ works fine on Pages in the meantime).
 ## Connecting the inquiry form (Apps Script)
 
 Same setup as the main site — and it is connected: `INQUIRY_ENDPOINT`
-is set in `config.js`, so the live form saves to the private Sheet
+is set in `js/config.js`, so the live form saves to the private Sheet
 and emails you. The steps below are the record of how it was connected
 (and how to redo it if the deployment is ever replaced). With no
 endpoint configured the form falls back to **demo mode**: submitting
@@ -452,7 +452,7 @@ endpoint is connected yet…"). To connect (or reconnect):
    several addresses separated by commas.
 4. **Deploy → New deployment → Web app** — Execute as: Me, Who has
    access: Anyone. Copy the Web app URL.
-5. In `config.js`, find `WHENWHERE_CONFIG` and paste the URL as
+5. In `js/config.js`, find `WHENWHERE_CONFIG` and paste the URL as
    `INQUIRY_ENDPOINT`.
 6. Rebuild (`python3 tools/build.py`) and push to `main` — the workflow
    rebuilds, smoke-tests, and redeploys automatically — then submit a
@@ -543,7 +543,7 @@ crossings.
   `GEOMETRY` object with named fields (heart size, centers, tilt, weave
   depth, crossing thresholds, spin, pulse).
 - **Formation Workbench:** the studio's geometry already lives in
-  `geometry.js`, shared with the unlisted workbench at
+  `js/geometry.js`, shared with the unlisted workbench at
   [`workbench/index.html`](workbench/index.html) — a design tool for
   customer meetings (formation picker, word style controls that only
   show when words are active, palette picker, "Copy this design"
@@ -633,32 +633,39 @@ whenwhere-drone-light-shows/
 │   └── Code.gs                 # Apps Script doPost for the inquiry Sheet
 ├── index.html                  # the page (source of truth — see Local Development)
 ├── style.css                   # the page's CSS, linked from index.html
-├── src/                        # the page scripts (TypeScript — the .js the pages load are emitted at the repo root)
-│   ├── config.ts               # launch settings (endpoint, fleet, palettes, cooldown, dates, content CSV) — emits ../config.js
-│   ├── rules.ts                # flight rules (FAA baseline + venue override) — emits ../rules.js
-│   ├── geometry.ts             # formation geometry (createGeometry factory: shapes, words, TUNING) — emits ../geometry.js
-│   ├── studio.ts               # page TypeScript (studio renderer, form, shortcuts, nav, content loader) — emits ../studio.js
-│   ├── preview-3d.ts           # 3D preview (ES module, imports vendored Three.js) — emits ../preview-3d.js
-│   ├── types.ts                # shared types (the canonical typedefs; global, no exports) — emits an empty, gitignored ../types.js
+├── src/                        # the page scripts (TypeScript — the .js the pages load are emitted into js/)
+│   ├── config.ts               # launch settings (endpoint, fleet, palettes, cooldown, dates, content CSV) — emits ../js/config.js
+│   ├── rules.ts                # flight rules (FAA baseline + venue override) — emits ../js/rules.js
+│   ├── geometry.ts             # formation geometry (createGeometry factory: shapes, words, TUNING) — emits ../js/geometry.js
+│   ├── studio.ts               # page TypeScript (studio renderer, form, shortcuts, nav, content loader) — emits ../js/studio.js
+│   ├── preview-3d.ts           # 3D preview (ES module, imports vendored Three.js) — emits ../js/preview-3d.js
+│   ├── types.ts                # shared types (the canonical typedefs; global, no exports) — emits an empty, gitignored ../js/types.js
 │   ├── vendor/
 │   │   └── three/
 │   │       └── three.module.min.d.ts  # Three.js types (any) for the src/ import — the .js is vendored at vendor/three/
 │   └── workbench/
-│       ├── workbench.ts        # workbench renderer + controls — emits ../../workbench/workbench.js
-│       ├── skyc.ts             # Skybrush .skyc export: 2D→3D mapping, show.json builder, ledctrl encoder, ZIP writer — emits ../../workbench/skyc.js
-│       └── venue-map.ts        # venue picker (Leaflet map in a modal) — emits ../../workbench/venue-map.js
-├── tsconfig.json              # TypeScript build settings (emit at the repo root; the .js are committed)
+│       ├── workbench.ts        # workbench renderer + controls — emits ../../js/workbench/workbench.js
+│       ├── skyc.ts             # Skybrush .skyc export: 2D→3D mapping, show.json builder, ledctrl encoder, ZIP writer — emits ../../js/workbench/skyc.js
+│       └── venue-map.ts        # venue picker (Leaflet map in a modal) — emits ../../js/workbench/venue-map.js
+├── tsconfig.json              # TypeScript build settings (emit into js/; the .js are committed)
 ├── package.json               # dev-only: TypeScript (npm run build / npm run typecheck)
 ├── package-lock.json           # pins the TypeScript version
 ├── content.json                # the page content, local fallback for the Sheet
 ├── tools/
 │   ├── build.py                # image optimization + checks (index.html is the source of truth)
 │   └── readability-lab.html    # word-readability diagnostic (drives the live page)
+├── js/                         # generated page scripts (committed — see src/ above)
+│   ├── config.js               # launch settings (generated from src/config.ts)
+│   ├── rules.js                # flight rules (generated from src/rules.ts)
+│   ├── geometry.js             # formation geometry (generated from src/geometry.ts)
+│   ├── studio.js               # page scripts (generated from src/studio.ts)
+│   ├── preview-3d.js           # 3D preview (generated from src/preview-3d.ts)
+│   └── workbench/
+│       ├── workbench.js        # workbench renderer + controls (generated from src/workbench/workbench.ts)
+│       ├── skyc.js             # Skybrush .skyc export (generated from src/workbench/skyc.ts)
+│       └── venue-map.js        # venue picker (generated from src/workbench/venue-map.ts)
 ├── workbench/
 │   ├── index.html              # Formation Workbench (unlisted, noindex) — design tool for customer meetings
-│   ├── workbench.js            # workbench renderer + controls (generated from src/workbench/workbench.ts)
-│   ├── skyc.js                 # Skybrush .skyc export (generated from src/workbench/skyc.ts)
-│   ├── venue-map.js            # venue picker (generated from src/workbench/venue-map.ts)
 │   └── style.css               # workbench styles (Night & Gold, system-aware; the canvas stays a dark sky)
 ├── assets/                     # photos (social-preview hero + 6 occasion cards, optimized JPEG)
 │   ├── hero.jpg                # og:image only — the hero is the starfield canvas (1248×832, 161 KB)

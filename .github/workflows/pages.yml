@@ -63,8 +63,8 @@ jobs:
 
       # The page scripts are TypeScript (src/config.ts, src/rules.ts,
       # src/geometry.ts, src/studio.ts, src/workbench/*.ts,
-      # src/preview-3d.ts): tsc emits the .js files the pages load at
-      # the repo root, and the emitted .js are committed so the Pages
+      # src/preview-3d.ts): tsc emits the .js files the pages load into
+      # js/, and the emitted .js are committed so the Pages
       # artifact always has them.
       # build.py (above) already checked the committed .js; this step
       # rebuilds them from the .ts sources before the tests run.
@@ -80,7 +80,7 @@ jobs:
       # publishes the freshly built .js regardless.)
       - name: Committed scripts must match a fresh build
         if: github.event_name == 'pull_request'
-        run: git diff --exit-code -- config.js rules.js geometry.js studio.js workbench/workbench.js workbench/skyc.js workbench/venue-map.js preview-3d.js
+        run: git diff --exit-code -- js/config.js js/rules.js js/geometry.js js/studio.js js/workbench/workbench.js js/workbench/skyc.js js/workbench/venue-map.js js/preview-3d.js
 
       - name: Set up Chrome
         id: chrome

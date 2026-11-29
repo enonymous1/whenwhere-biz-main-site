@@ -275,6 +275,12 @@ function main(): void {
   var MMARGIN = 10; // how far the dimension lines sit off the picture
   var SIGHT_LEN = 300, SIGHT_STEP = 50;
   var BUFFER_SEG = 96;
+  // How far past the safety-buffer line the opening camera stands:
+  // the fit alone frames the whole buffer circle, so the camera can
+  // sit right on its edge (HAPPY BIRTHDAY was 6 m clear) and the
+  // view feels like standing inside it. The opening fit never goes
+  // closer than the buffer edge plus this.
+  var CAMERA_STANDOFF_METRES = 40;
   // Safety-buffer rate: the formation's half-width plus the
   // altitude-scaled buffer — FAA waiver structures widen the
   // restricted / free-fall area by at least 10 m for every 100 ft
@@ -544,7 +550,11 @@ function main(): void {
     bufferRadius = bboxW / 2 + stats.maxHeight * bufferRate;
     var fitH = (maxBY + MMARGIN) - 0;
     var fitW = Math.max(bboxW + 3 * MMARGIN, 2 * bufferRadius);
-    fitRadius = Math.max(fitH / (2 * halfFovTan), fitW / (2 * halfFovTan * aspect)) * 1.15;
+    // The opening camera stands at least a stand-off past the buffer
+    // edge — never closer than the fit, never inside the clear zone.
+    // Folding it into fitRadius keeps the opening view, the Audience
+    // and Side buttons, and reset all on the same distance.
+    fitRadius = Math.max(Math.max(fitH / (2 * halfFovTan), fitW / (2 * halfFovTan * aspect)) * 1.15, bufferRadius + CAMERA_STANDOFF_METRES);
 
     // Measurements, rebuilt for this count: width across the top of
     // the picture (gold), height down the left (cyan), the centre

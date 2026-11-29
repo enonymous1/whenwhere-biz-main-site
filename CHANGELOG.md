@@ -6,6 +6,17 @@ at the top of `index.html` and add a section below.
 
 ## Back remembers where you came from, and deploys stop serving stale scripts — 2026-11-29 (no version bump)
 
+- 2026-11-29 — Opening camera stands off the safety buffer. The
+  fit alone framed the whole buffer circle, so the camera could sit
+  right on its edge (HAPPY BIRTHDAY was 6 m clear) and the view felt
+  like standing inside it. The opening fit is now whichever is
+  further: the frame fit, or the buffer edge plus 40 m
+  (`CAMERA_STANDOFF_METRES`). Measured at 1440×900: hearts 79 m →
+  94 m out (40 m clear of the 54 m buffer), HAPPY BIRTHDAY 130 m →
+  164 m (40 m clear of the 124 m buffer); tree, snowflake and finale
+  unchanged — their fits were already past buffer + 40 m. The
+  stand-off folds into fitRadius, so the Audience and Side buttons
+  and reset all return to the same opening distance.
 - 2026-11-29 — Play/Pause button: fixed at one width. "Pause"
   measured 99px and "Play" 85px in Jost 600 16px, and the 14px
   difference shoved the timeline sideways on every toggle. The button

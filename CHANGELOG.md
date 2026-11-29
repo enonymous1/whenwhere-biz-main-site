@@ -6,6 +6,12 @@ at the top of `index.html` and add a section below.
 
 ## Back remembers where you came from, and deploys stop serving stale scripts — 2026-11-29 (no version bump)
 
+- 2026-11-29 — Play/Pause button: fixed at one width. "Pause"
+  measured 99px and "Play" 85px in Jost 600 16px, and the 14px
+  difference shoved the timeline sideways on every toggle. The button
+  now has `min-width: 104px` (measured live in the browser: both
+  states 104px, timeline shift 0). min-width, not width, so a wider
+  fallback font grows the button instead of clipping the label.
 - 2026-11-29 — Back link: the preview's ← Back now falls back to the
   page that sent you here — the workbench when the preview came from
   it, the main site when it came from the studio or a direct visit

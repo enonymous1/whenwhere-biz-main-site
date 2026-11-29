@@ -22,6 +22,12 @@
     #scene{position:relative;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05070f}
     #scene canvas{display:block;width:100%;height:100%;touch-action:none}
     .transport{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
+    /* The Play/Pause button keeps one width in both states — "Pause"
+       measures 99px and "Play" 85px in Jost 600 16px, and the 14px
+       difference used to shove the timeline sideways on every toggle.
+       min-width (not width) so a wider fallback font grows it instead
+       of clipping the label. */
+    .transport #playBtn{min-width:104px}
     .timeline{position:relative;flex:1;min-width:220px;cursor:pointer;border-radius:8px}
     .timeline:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
     .timeline-ruler{position:relative;height:15px;font-size:10px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}

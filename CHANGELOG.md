@@ -4,6 +4,18 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Calendar moves above the form — 2026-11-29 (no version bump)
+
+- 2026-11-29 — The calendar moves from below the hero to just above
+  the inquiry form, like the main site: Occasions is the first
+  section after the hero again, then the studio, packages, and FAQ,
+  then the calendar, then the form. Pure move — no copy, style, or
+  script changed — and the nav is untouched (its Calendar link and
+  the "Check your date" buttons already land on the section wherever
+  it sits). Verified: build check, the 15-check calendar harness,
+  and the main-page smoke harness all green; the live section order
+  reads occasions, studio, packages, faq, calendar, inquire.
+
 ## Mobile calendar labels shorten — 2026-11-29 (no version bump)
 
 - 2026-11-29 — On phones the calendar's per-cell status read

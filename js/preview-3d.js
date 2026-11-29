@@ -420,8 +420,15 @@ function main() {
     // Called once at load and again whenever the count slider changes.
     // The show is built with the same WhenWhereSkyc.buildShow the .skyc
     // export uses, so the 3D picture is the same show that flies. The
-    // timeline's time and playing state are untouched — only the show
-    // changes, so the flight keeps its place.
+    // timeline keeps its place when it fits the new show — but the clock
+    // belongs to the show, not the page: the slider's range and the
+    // label follow the new total, and a time past the new end restarts
+    // from takeoff. Before, neither was refreshed on a rebuild, so
+    // switching from a 2:07 word show to the 1:30 hearts at 1:32 left
+    // the label reading "1:32 / 2:07" on a 1:30 show, the slider capped
+    // at the old total, and the next frame silently restarted the show.
+    // The guard skips the first build at load, before the timeline
+    // controls exist — the init below sets them up from the same total.
     function buildShowState(design) {
         currentDesign = design;
         // The shape key (from the saved design) rides along so the
@@ -439,6 +446,13 @@ function main() {
         stats = built.stats;
         slideSchedule = built.slides;
         total = stats.totalSeconds;
+        if (timeRange) {
+            timeRange.max = String(total);
+            if (t >= total)
+                t = 0;
+            timeRange.value = String(t);
+            updateTimeLabel();
+        }
         drones = show.swarm.drones;
         n = drones.length;
         // Per-drone trajectory waypoints.
@@ -774,7 +788,11 @@ function main() {
         if (handled)
             e.preventDefault();
     });
-    // ---- Timeline: play / pause / scrub, looping. ----
+    // ---- Timeline: play / pause / scrub. ----
+    // The show flies once and stops at the end — pressing Play then
+    // replays it from takeoff. It used to loop silently, so a show left
+    // playing never ended and a switch mid-show restarted without
+    // warning.
     var timeRange = document.getElementById('timeRange');
     var timeLabel = document.getElementById('timeLabel');
     var playBtn = document.getElementById('playBtn');
@@ -788,6 +806,12 @@ function main() {
     timeRange.max = String(total);
     timeRange.value = '0';
     function setPlaying(p) {
+        // Pressing Play at the end of the show replays it from takeoff.
+        if (p && t >= total) {
+            t = 0;
+            timeRange.value = '0';
+            updateTimeLabel();
+        }
         playing = p;
         playBtn.textContent = playing ? 'Pause' : 'Play';
     }
@@ -862,8 +886,10 @@ function main() {
         last = now;
         if (playing && !scrubbing) {
             t += dt;
-            if (t >= total)
-                t = 0;
+            if (t >= total) {
+                t = total;
+                setPlaying(false);
+            }
             timeRange.value = String(t);
             updateTimeLabel();
         }
@@ -912,7 +938,9 @@ function main() {
     // Only for the five built-in shapes — words have no shape key, so
     // the row stays hidden for them (and for old saves). The readout
     // updates at once while dragging; the rebuild is debounced so the
-    // drag stays smooth. The timeline keeps its time and playing state.
+    // drag stays smooth. The timeline keeps its time and playing state
+    // when the time fits the rebuilt show; a time past the new end
+    // restarts from takeoff (buildShowState handles that).
     function setCount(count) {
         if (!shape || !SHAPE_FNS[shape])
             return;
@@ -942,8 +970,9 @@ function main() {
         countValue.textContent = String(stats.drones);
     }
     // ---- Show picker: switch to any of the eight built-in shows, or back to the words. ----
-    // Each show opens at its designed fleet count; the altitude and the
-    // timeline keep their place. Words have no shape key, so the picker
+    // Each show opens at its designed fleet count; the altitude keeps
+    // its place and the timeline keeps its time when it fits the new
+    // show, otherwise it restarts from takeoff. Words have no shape key, so the picker
     // starts on "Your words" for them — picking a show replaces the
     // word with that show, and picking "Your words" puts the loaded
     // (or last typed) word design back.
@@ -1189,7 +1218,7 @@ function main() {
         },
         get slideLabels() { return slideSchedule.map(function (s) { return s.label; }); },
         setWords: showWords,
-        setTime: function (v) { t = v; timeRange.value = String(v); updateTimeLabel(); },
+        setTime: function (v) { t = Math.max(0, Math.min(v, total)); timeRange.value = String(t); updateTimeLabel(); },
         setPlaying: setPlaying,
         setCount: setCount,
         setShape: setShape,

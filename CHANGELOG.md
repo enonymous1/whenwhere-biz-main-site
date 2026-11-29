@@ -4,6 +4,22 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## The 3D preview timeline belongs to the show — 2026-11-28 (no version bump)
+
+- 2026-11-28 — The 3D preview's clock is fixed: it used to keep the
+  old show's time, label and slider range when a new show loaded, so
+  switching from a 2:07 word show to the 1:30 hearts at 1:32 left the
+  label reading "1:32 / 2:07" on a 1:30 show, the slider capped at the
+  old total, and the next frame silently restarted the flight. A
+  rebuild now refreshes the slider's max and the label, and a time
+  past the new end restarts from takeoff; the time still keeps its
+  place when it fits the new show (count and altitude drags included).
+  The show also stops at the end instead of looping forever — pressing
+  Play at the end replays it from takeoff. The 360° toggle was not
+  the cause: it leaves the total unchanged, so the clock held. New
+  harness `~/workspace/.scratch/ww-test-timeline.mjs` (7 checks).
+  Full suite green.
+
 ## Generated scripts move into js/ — 2026-11-28 (no version bump)
 
 - 2026-11-28 — The eight emitted `.js` files the pages load move out

@@ -779,7 +779,7 @@ if (!RULES) {
         // ALL its slides, so the preview flies every moment, and the word
         // settings, so its own text input rasterises the same way.
         var design = currentExportDesign();
-        var payload = { design: design, options: exportOptions() };
+        var payload = { design: design, options: exportOptions(), from: 'workbench' };
         if (shapeSelect.value === 'word' && wordSlides.length) {
             var f = FONTS[fontIdx];
             payload.word = {

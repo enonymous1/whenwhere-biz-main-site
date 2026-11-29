@@ -4,6 +4,30 @@ All notable changes to the WhenWhere drone light shows page, one line
 per shipped change. To release a new version, bump the version comment
 at the top of `index.html` and add a section below.
 
+## Back remembers where you came from, and deploys stop serving stale scripts — 2026-11-29 (no version bump)
+
+- 2026-11-29 — Back link: the preview's ← Back now falls back to the
+  page that sent you here — the workbench when the preview came from
+  it, the main site when it came from the studio or a direct visit
+  (the workbench is unlisted, so it is never the fallback for a
+  visitor who arrived on their own). Both entry buttons stamp
+  `from: 'workbench' | 'studio'` into the saved preview payload; the
+  static href in the HTML is the main site, which is also what a
+  no-script click follows. Harness `ww-verify-preview-cards.mjs`
+  now covers all three fresh-tab cases plus the same-tab history
+  path.
+- 2026-11-29 — Deploy cache-bust: the Pages workflow stamps the
+  project's own scripts and stylesheets with the deploy commit
+  (`?v=<sha>`) after every check, before the artifact upload, so a
+  push can never serve a stale cached script against new HTML. This
+  is the mismatch that left the 3D preview black on 2026-11-29: a
+  cached old preview-3d.js ran against the new page and crashed on
+  the removed #timeRange before the first frame. `tools/cache_bust.py`
+  stamps 19 references (6 + 6 + 7); vendored files and external URLs
+  are left alone; re-stamping replaces the old version instead of
+  stacking one. The repo files stay clean — the rewrite happens in
+  the CI checkout only. Full suite green.
+
 ## Tilt toward the audience, and a video-editor timeline — 2026-11-28 (no version bump)
 
 - 2026-11-28 — Pitch: a new `pitchDegrees` show option (0–45°,

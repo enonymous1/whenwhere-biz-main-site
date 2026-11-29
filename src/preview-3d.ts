@@ -54,7 +54,7 @@ var ALT_STEP = 5;
 // The shapes the count slider can rebuild, by their saved key.
 var SHAPE_KEYS = ['heart', 'rings', 'glass', 'star', 'finale', 'tree', 'garland', 'snowflake', 'beadflake'];
 
-function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; options: WhenWhereSkycOptions; shape: string | null; fromSaved: boolean; word: WhenWhereWordSettings | null } {
+function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; options: WhenWhereSkycOptions; shape: string | null; fromSaved: boolean; word: WhenWhereWordSettings | null; from: 'workbench' | 'studio' | null } {
   var saved = null;
   try {
     var raw = localStorage.getItem(PREVIEW_KEY);
@@ -72,6 +72,11 @@ function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; o
     var word = (saved.word && typeof saved.word.text === 'string'
       && typeof saved.word.css2 === 'string' && typeof saved.word.font === 'string')
       ? saved.word : null;
+    // The page that sent you here, when the sender said so — the Back
+    // link falls back to it. An old save (no `from`) or a direct visit
+    // has none, so the fallback is the main site, never the unlisted
+    // workbench.
+    var from = (saved.from === 'workbench' || saved.from === 'studio') ? saved.from : null;
     return {
       design: saved.design,
       options: {
@@ -88,6 +93,7 @@ function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; o
       shape: shape,
       fromSaved: true,
       word: word,
+      from: from,
     };
   }
   return {
@@ -96,6 +102,7 @@ function loadDesign(GEO: WhenWhereGeometrySet): { design: WhenWhereSkycDesign; o
     shape: 'heart',
     fromSaved: false,
     word: null,
+    from: null,
   };
 }
 
@@ -416,9 +423,15 @@ function main(): void {
   // A "back to the previous page" link at the top: when the preview
   // was reached in the same tab there is history to go back to; when
   // it opened in its own tab (as both entry buttons do) there is
-  // none, so the link's href — the workbench — is the way home.
+  // none, so the link's href is the page that sent you here — the
+  // workbench when the preview came from it, the main site when it
+  // came from the studio or a direct visit (the workbench is unlisted,
+  // so it is never the fallback for a visitor who arrived on their
+  // own). The static href in the HTML is the main site for the same
+  // reason: it is what a no-script click follows.
   var backLink = document.getElementById('previewBackLink') as HTMLAnchorElement | null;
   if (backLink) {
+    backLink.setAttribute('href', loaded.from === 'workbench' ? 'workbench/index.html' : 'index.html');
     backLink.addEventListener('click', function (e) {
       if (history.length > 1) { e.preventDefault(); history.back(); }
     });

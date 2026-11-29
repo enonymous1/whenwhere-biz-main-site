@@ -361,6 +361,7 @@ if (!CFG)
         var payload = {
             design: design,
             options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30 },
+            from: 'studio',
         };
         var wordBtn = document.getElementById('wordBtn');
         if (wordBtn && wordBtn.classList.contains('active') && wordSlides.length) {

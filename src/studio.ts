@@ -318,9 +318,10 @@
           var shapeBtn = document.querySelector('.shape-btn.active');
           var shape = shapeBtn ? shapeBtn.getAttribute('data-shape') : null;
           var design: MutableSkycDesign = { name: currentName, points: pts };
-          var payload: { design: WhenWhereSkycDesign; options: { spacing: number; takeoffSpacing: number; altitude: number; holdSeconds: number }; word?: WhenWhereWordSettings } = {
+          var payload: { design: WhenWhereSkycDesign; options: { spacing: number; takeoffSpacing: number; altitude: number; holdSeconds: number }; word?: WhenWhereWordSettings; from: 'workbench' | 'studio' } = {
             design: design,
             options: { spacing: 3, takeoffSpacing: 3, altitude: 40, holdSeconds: 30 },
+            from: 'studio',
           };
           var wordBtn = document.getElementById('wordBtn');
           if (wordBtn && wordBtn.classList.contains('active') && wordSlides.length) {

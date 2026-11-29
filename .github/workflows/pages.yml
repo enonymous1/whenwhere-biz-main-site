@@ -105,6 +105,17 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
 
+      # Stamp the project's own scripts and stylesheets with the deploy
+      # commit (?v=<sha>) so a push can never serve a stale cached .js
+      # against new HTML — the mismatch that left the 3D preview black
+      # on 2026-11-29 (a cached old preview-3d.js ran against the new
+      # page and crashed on the removed #timeRange before the first
+      # frame). The rewrite happens in this checkout only, after every
+      # check above; the repo files stay clean.
+      - name: Stamp scripts and styles with the deploy version
+        if: github.event_name != 'pull_request'
+        run: python3 tools/cache_bust.py ${{ github.sha }}
+
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6

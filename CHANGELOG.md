@@ -30,6 +30,15 @@ at the top of `index.html` and add a section below.
   is never disabled: it is the way to reach the box when no word
   design exists yet. A loaded word design still shows the box from
   the start, and picking any shape hides it again.
+- 2026-11-28 — Follow-up, same day: the reveal-only version read as
+  broken — picking "Your words" changed nothing on screen, and
+  clicking "Show my words" with the box empty (the "Happy birthday"
+  placeholder is not a value) silently did nothing. Now picking
+  "Your words" with no word design flies the message in the box, or
+  the placeholder when the box is empty, so the show changes like
+  picking any other show (100 drones, HAPPY then BIRTHDAY, 127s);
+  an empty "Show my words" click flies the placeholder too and puts
+  it in the box, so the box always shows the message on screen.
 
 ## Winter formations in the workbench — 2026-11-28 (no version bump)
 

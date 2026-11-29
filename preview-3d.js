@@ -952,13 +952,18 @@ function main() {
             return;
         if (newShape === 'word') {
             // The word box is the way in: picking "Your words" with no
-            // word design yet just reveals it (the sky keeps flying the
-            // current show) so the user can type one. With a design, it
-            // restores it, as before.
+            // word design yet flies the message in the box (or the
+            // placeholder — "Happy birthday" — when the box is empty), so
+            // picking this show changes the sky like picking any other
+            // show. Before, it only revealed the box and the sky kept
+            // flying the old shape, which read as broken. With a design,
+            // it restores it, as before.
             if (wordRow)
                 wordRow.hidden = false;
-            if (!wordDesign)
+            if (!wordDesign) {
+                showWords(wordInput.value);
                 return;
+            }
             shape = null;
             showName = wordDesign.name;
             shapeSelect.value = 'word';
@@ -997,10 +1002,11 @@ function main() {
     var wordRow = document.getElementById('wordRow');
     // The word box only shows when words are the show on screen — a
     // shape show has no use for it (it sat under every shape, as the
-    // Snowflake screenshot showed). Picking "Your words" reveals it;
-    // a loaded word design shows it from the start. The dropdown's
-    // "Your words" entry is never disabled now: it is the way to reach
-    // the box when no word design exists yet.
+    // Snowflake screenshot showed). Picking "Your words" reveals it
+    // and flies the message in the box (or the placeholder when the
+    // box is empty); a loaded word design shows it from the start.
+    // The dropdown's "Your words" entry is never disabled now: it is
+    // the way to reach the box when no word design exists yet.
     if (wordRow)
         wordRow.hidden = !(wordDesign && !shape);
     if (loaded.word)
@@ -1065,9 +1071,16 @@ function main() {
         return { name: name, points: slides[0].points, slides: slides };
     }
     function showWords(text) {
-        text = (text || '').toUpperCase().trim();
-        if (!text)
-            return;
+        text = (text || '').trim();
+        if (!text) {
+            // The placeholder reads like a message ("Happy birthday") but
+            // is not a value — clicking "Show my words" with an empty box
+            // silently did nothing. Fly the placeholder instead, and put
+            // it in the box so it reads as the message on screen.
+            text = wordInput.placeholder || 'Happy birthday';
+            wordInput.value = text;
+        }
+        text = text.toUpperCase();
         applyWordSettings();
         ensureWordFont(function () {
             var design = buildWordDesign(text);

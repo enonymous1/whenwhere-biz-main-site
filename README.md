@@ -50,13 +50,33 @@ labelled sample-only — they are not real bookings.
 
 ## Screenshots
 
-Captured from the page at 1280×900 in dark mode (the page follows the
-OS; the shots below are the dark rendering, which is where the themed
-scrollbar shows). The hero is a plain viewport screenshot of the top
-of the page; the section shots scroll the section into view first —
-for sections with no top padding, leave room for the sticky nav or
-the heading hides behind it. Serve the folder over HTTP first so the
-photos and fonts load.
+The current set lives in `screenshots/` — the live page at desktop
+1440×900 and mobile 390×844, dark and light side by side. The page
+follows the OS; the hero, nav, and services strip are night in both
+themes by design, so the above-fold pair looks the same in dark and
+light — the light theme shows below the fold. `.github/workflows/screenshots.yml`
+keeps the set current automatically after every successful deploy
+(see `screenshots/README.md` for the set, the staleness rule, and the
+manual re-shoot). A set is stale when a commit touching `index.html`
+or `assets/` is newer than the commit in `screenshots/manifest.json`.
+
+| Desktop (dark) | Desktop (light) |
+| --- | --- |
+| ![Desktop — dark mode](screenshots/desktop.png) | ![Desktop — light mode](screenshots/desktop-light.png) |
+
+| Mobile (dark) | Mobile (light) |
+| --- | --- |
+| ![Mobile — dark mode](screenshots/mobile.png) | ![Mobile — light mode](screenshots/mobile-light.png) |
+
+### Section captures
+
+Hand-captured from the page at 1280×900 in dark mode (the page
+follows the OS; the shots below are the dark rendering, which is
+where the themed scrollbar shows). The hero is a plain viewport
+screenshot of the top of the page; the section shots scroll the
+section into view first — for sections with no top padding, leave
+room for the sticky nav or the heading hides behind it. Serve the
+folder over HTTP first so the photos and fonts load.
 
 ![Hero — the vineyard ceremony photo and headline](docs/screenshots/hero.jpg)
 

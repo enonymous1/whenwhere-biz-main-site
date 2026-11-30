@@ -1,0 +1,153 @@
+# Keep screenshots/ current automatically: shoot the live main page
+# after every successful deploy, and commit the fresh shots back to
+# the repo.
+#
+# Three jobs, one chain:
+#   check  — is the set stale? Newest commit touching the page files
+#            (index.html, assets/) versus the commit in
+#            screenshots/manifest.json. Not stale, the run stops
+#            here — the gate is the git history, never the image
+#            bytes. No manifest at all (first run) counts as stale.
+#   shoot  — the central reusable screenshot workflow in
+#            enonymous1/gh-actions (capture logic lives there). The
+#            set: desktop 1440x900 + mobile 390x844, light AND dark,
+#            so the light shots sit next to the dark ones for easy
+#            comparison. The home pair looks the same in both themes
+#            above the fold (the nav/hero/strip are night in both by
+#            design); the light theme shows below the fold.
+#   commit — download the artifact, copy the four PNGs into
+#            screenshots/, write a fresh manifest, commit + push, then
+#            dispatch the deploy workflow so the new shots go live.
+#            (A push made with GitHub's own token does not trigger
+#            other workflows — without the dispatch, the committed
+#            shots would sit undeployed until the next real push.)
+#
+# Ref is @main, not @v1: v1 still points at gh-actions v0.2.0, and
+# main is v0.2.5 (verified live 2026-11-30). Move the caller to @v1
+# once v0.2.5 is tagged and v1 is moved to it.
+#
+# Trigger: by hand (workflow_dispatch), or automatically when the
+# Deploy to GitHub Pages workflow finishes — but only when that
+# deploy SUCCEEDED (the if on the check job), so a failed deploy
+# never gets screenshotted as if it were the new page. Dispatch with
+# force=true to re-shoot even when the set looks current — the only
+# way back from a bad set (a manifest that calls an error page
+# current), since the gate would otherwise skip every re-shoot.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-shoot even if the set looks current"
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.stale.outputs.stale }}
+      deploy_sha: ${{ steps.stale.outputs.deploy_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: stale
+        shell: bash
+        run: |
+          raw_sha="${{ github.event.workflow_run.head_sha || github.sha }}"
+          short_sha=$(git rev-parse --short "$raw_sha")
+          echo "deploy_sha=$short_sha" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          elif [ ! -f screenshots/manifest.json ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            manifest_commit=$(jq -r .commit screenshots/manifest.json)
+            page_commit=$(git log -1 --format=%H -- index.html assets)
+            if git merge-base --is-ancestor "$page_commit" "$manifest_commit"; then
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  shoot:
+    needs: check
+    if: ${{ needs.check.outputs.stale == 'true' }}
+    uses: enonymous1/gh-actions/.github/workflows/screenshot.yml@main
+    with:
+      url: https://whenwhere.biz/
+      shots: '[{"name":"home","path":"/"}]'
+      viewports: "desktop:1440x900,mobile:390x844"
+      themes: "light,dark"
+      artifact_name: whenwhere-main-site-screenshots
+
+  commit:
+    needs: [check, shoot]
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: whenwhere-main-site-screenshots
+          path: shot
+      - name: Refresh screenshots and manifest
+        env:
+          DEPLOY_SHA: ${{ needs.check.outputs.deploy_sha }}
+        shell: bash
+        run: |
+          cp shot/home-desktop-dark.png screenshots/desktop.png
+          cp shot/home-mobile-dark.png screenshots/mobile.png
+          cp shot/home-desktop-light.png screenshots/desktop-light.png
+          cp shot/home-mobile-light.png screenshots/mobile-light.png
+          python3 - <<'EOF'
+          import json, datetime, os
+          manifest = {
+            "source": "live",
+            "commit": os.environ["DEPLOY_SHA"],
+            "taken": datetime.date.today().isoformat(),
+            "theme": "light,dark",
+            "shots": {
+              "desktop": {"file": "desktop.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "dark"},
+              "mobile": {"file": "mobile.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "dark"},
+              "desktop-light": {"file": "desktop-light.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "light"},
+              "mobile-light": {"file": "mobile-light.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "light"}
+            }
+          }
+          with open("screenshots/manifest.json", "w") as f:
+            json.dump(manifest, f, indent=2)
+            f.write("\n")
+          EOF
+      - id: commit
+        name: Commit and push if changed
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add screenshots/
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "No screenshot changes — nothing to commit."
+          else
+            git commit -m "Screenshots: refresh light + dark set (deploy ${{ needs.check.outputs.deploy_sha }})"
+            git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy the refreshed shots
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: gh workflow run pages.yml --ref main

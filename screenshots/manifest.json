@@ -1,6 +1,6 @@
 {
   "source": "live",
-  "commit": "6ffba22",
+  "commit": "37396fb",
   "taken": "2026-11-30",
   "theme": "light,dark",
   "shots": {
@@ -24,6 +24,30 @@
     },
     "mobile-light": {
       "file": "mobile-light.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "light"
+    },
+    "occasions-desktop": {
+      "file": "occasions-desktop.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "dark"
+    },
+    "occasions-mobile": {
+      "file": "occasions-mobile.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "dark"
+    },
+    "occasions-desktop-light": {
+      "file": "occasions-desktop-light.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "light"
+    },
+    "occasions-mobile-light": {
+      "file": "occasions-mobile-light.png",
       "viewport": "390x844",
       "deviceScaleFactor": 2,
       "theme": "light"

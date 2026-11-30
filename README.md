@@ -52,20 +52,18 @@ two tones, woven over/under at each crossing.*
 Opening fleet is **100 drones**; larger shows need extra lead time to
 secure additional units. The studio caption says so per design.
 
-| Design | Drones | | Where |
-|---|---|---|---|
-| Interlocking hearts | 80 | ████ | Main page + workbench |
-| Wedding rings | 100 | ██████ | Main page + workbench |
-| Wine glass | 60 | ███ | Main page + workbench |
-| Your words (initials / dates) | 50–100 per moment | ██████ | Main page + workbench — + splits a message into separate moments (max 6) |
-| Starburst | 120 | ███████ | Main page + workbench — larger show, extra lead time |
-| Grand finale (twin rings + 12 radiating spikes) | 180 | ██████████ | Main page + workbench — larger show, extra lead time |
-| Christmas tree | 70 | ████ | Workbench only |
-| Garland tree | 100 | ██████ | Workbench only |
-| Snowflake | 130 | ███████ | Workbench only |
-| Beadflake | 95 | █████ | Workbench only |
-
-Bar scale: one block ≈ 18 drones; the words bar shows the 100-drone max per moment.
+| Design | Drones | Where |
+|---|---|---|
+| Interlocking hearts | 80 | Main page + workbench |
+| Wedding rings | 100 | Main page + workbench |
+| Wine glass | 60 | Main page + workbench |
+| Your words (initials / dates) | 50–100 per moment | Main page + workbench — + splits a message into separate moments (max 6) |
+| Starburst | 120 | Main page + workbench — larger show, extra lead time |
+| Grand finale (twin rings + 12 radiating spikes) | 180 | Main page + workbench — larger show, extra lead time |
+| Christmas tree | 70 | Workbench only |
+| Garland tree | 100 | Workbench only |
+| Snowflake | 130 | Workbench only |
+| Beadflake | 95 | Workbench only |
 
 The hero says "Up to 100 synchronized drones", the packages carry fleet
 lines (Moment: 50–100 drones; Signature: up to 100 per scene, 200+

@@ -103,7 +103,7 @@
       .hero{position:relative;background:var(--night);color:var(--night-ink);overflow:hidden}
       .hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8}
       .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,6,18,.55) 0%,rgba(4,6,18,.34) 42%,rgba(4,6,18,.9) 100%)}
-      .hero-in{position:relative;padding:110px 0 84px;max-width:780px}
+      .hero-in{position:relative;padding:110px 0 84px;max-width:840px}
       .hero .kicker{color:var(--gold-bright)}
       .hero h1{font-size:clamp(2.5rem,6.4vw,4.3rem);color:#fff}
       .hero h1 .gold{color:var(--gold-bright)}
@@ -113,7 +113,7 @@
       .hero-meta span{border:1px solid rgba(160,175,255,.45);color:#cfd7ff;border-radius:999px;padding:5px 14px;font-size:.88rem;background:rgba(6,10,26,.45)}
       /* ---------- strip ---------- */
       .strip{background:var(--night2);color:var(--night-muted);padding:16px 0;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;overflow:hidden}
-      .strip .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+      .strip .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:1260px} /* 1208px of items on one row at desktop widths; the page container stays 1160px */
       .strip b{color:var(--gold-bright);font-weight:500}
       /* ---------- lanes ---------- */
       .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:36px}

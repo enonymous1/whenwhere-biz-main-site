@@ -8,15 +8,18 @@ Formation Studio that draws each design with the drone count it actually
 needs.
 
 **Live site:** <https://enonymous1.github.io/whenwhere-drone-light-shows/>
-— GitHub Pages, deployed from this repo (see [Deployment](#deployment));
-the latest deploy went green.
+— GitHub Pages, deployed from this repo (see [Deployment](#deployment)).
 
 ## Description
 
-A single static page (`index.html`, ~32 KB) plus `style.css` (~13 KB),
-`js/studio.js` (~38 KB, the page's JavaScript), `js/geometry.js` (~29 KB,
-the formation geometry — see below) and `js/config.js` (~3 KB, the
-launch settings), no framework, no build step to view it) with:
+A single static page (`index.html`) plus `style.css` and the page
+scripts in `js/` — emitted from TypeScript in `src/` (see [Building
+the page scripts](#building-the-page-scripts-typescript)):
+`config.js` (launch settings), `rules.js` (flight rules),
+`geometry.js` (formation geometry — see below), `studio.js` (the
+page's JavaScript), `preview-3d.js` (the 3D preview), and
+`js/workbench/` (the Formation Workbench). No framework, no build
+step to view it — open the page and it runs — with:
 
 - **Hero + six occasion cards** — weddings, vineyards & wineries,
   corporate, festivals, alumni, proposals & private estates.
@@ -49,14 +52,20 @@ two tones, woven over/under at each crossing.*
 Opening fleet is **100 drones**; larger shows need extra lead time to
 secure additional units. The studio caption says so per design.
 
-| Design | Drones | Note |
-|---|---|---|
-| Interlocking hearts | 80 | fits the opening fleet |
-| Wedding rings | 100 | uses the full opening fleet |
-| Wine glass | 60 | fits the opening fleet |
-| Your words (initials / dates) | split by stroke length, 50–100 per moment | fits the opening fleet — + splits a message into separate moments (max 6) |
-| Starburst | 120 | larger show — extra lead time |
-| Grand finale (twin rings + 12 radiating spikes) | 180 | larger show — extra lead time |
+| Design | Drones | | Where |
+|---|---|---|---|
+| Interlocking hearts | 80 | ████ | Main page + workbench |
+| Wedding rings | 100 | ██████ | Main page + workbench |
+| Wine glass | 60 | ███ | Main page + workbench |
+| Your words (initials / dates) | 50–100 per moment | ██████ | Main page + workbench — + splits a message into separate moments (max 6) |
+| Starburst | 120 | ███████ | Main page + workbench — larger show, extra lead time |
+| Grand finale (twin rings + 12 radiating spikes) | 180 | ██████████ | Main page + workbench — larger show, extra lead time |
+| Christmas tree | 70 | ████ | Workbench only |
+| Garland tree | 100 | ██████ | Workbench only |
+| Snowflake | 130 | ███████ | Workbench only |
+| Beadflake | 95 | █████ | Workbench only |
+
+Bar scale: one block ≈ 18 drones; the words bar shows the 100-drone max per moment.
 
 The hero says "Up to 100 synchronized drones", the packages carry fleet
 lines (Moment: 50–100 drones; Signature: up to 100 per scene, 200+
@@ -80,41 +89,90 @@ rewrite of a 2015–2026 research survey, with each claim tagged
 over HTTP and open [tools/readability-lab.html](tools/readability-lab.html) —
 it re-renders every letter from the real pipeline as you move the controls.
 
+## Formation Workbench & 3D preview
+
+The studio on the main page shows the five public formations. The
+unlisted [Formation Workbench](workbench/index.html) is the design
+tool for customer meetings — the same geometry, more controls, and it
+exports the formation as a flyable show.
+
+- **Nine formations** — the five from the main page, plus four
+  workbench-only: a Christmas tree (70 drones, gold star topper,
+  ornaments), the same tree with warm-white garland light strings
+  (100 drones), a six-arm Snowflake (130 drones), and a Beadflake
+  traced from a CC0 perler-bead chart (95 drones — 94 blue beads, 1
+  white bead at the centre).
+- **Your words, split into moments** — type a message, split it with
+  `+` ("happy + new year"), and the drones hold each moment, go dark,
+  reconfigure, and light up again. Per-letter drone counts are shown
+  live, and four example pills cover the common messages.
+- **Exports** — a Skybrush `.skyc` show file (takeoff grid → held
+  shape → landing), a zipped set of per-drone CSVs (one file per
+  drone, position + colour every second), and a Google Earth `.kmz`
+  anchored to the venue's latitude and longitude.
+- **Venue picker** — type an address or pick the takeoff grid on a
+  map (Leaflet, vendored locally), with demo venues around
+  Charlottesville saved as presets.
+- **Rules in one place** — `src/rules.ts` holds the FAA Part 107
+  baseline (120 m ceiling, 0.5 m takeoff floor, 1.5 m minimum
+  distance) plus an optional per-venue override; the preview, the
+  warnings, and the exports all follow it. A show whose lowest drone
+  would fall below the ground is blocked from export.
+
+The same formation opens in the [3D preview](preview-3d.html)
+(Three.js, vendored locally) — the show as glowing drones in a night
+sky. A show is shaped like this:
+
+```mermaid
+flowchart LR
+    T[Takeoff · 30 s] --> H1[Hold · moment 1] --> D[Dark reconfigure] --> H2[Hold · moment 2] --> L[Landing · 30 s]
+```
+
+- **Timeline** — a video-editor timeline with a 10 s ruler, shaded
+  segments (takeoff, each moment, dark reconfigures, landing), click
+  to seek with snap, drag to scrub.
+- **Camera** — orbit with Audience / Top / Side presets, a "Tilt
+  toward the audience" slider (0–45° — the top leans toward the
+  viewers, so the picture faces them on the ground), an on-screen pad
+  and arrow keys. The arrows move the camera: up raises it, so the
+  picture shifts down. `+` / `−` zoom, `0` resets.
+- **Measurements** — dashed dimension lines for the picture's width
+  and height, its centre altitude and how far above the ground it
+  spans, the takeoff grid's footprint, and a safety-buffer circle on
+  the ground.
+- A ← Back link returns to where you came from — the workbench from
+  the workbench, the main site from the studio or a direct visit.
+
+Both pages are unlisted on purpose: no link from the site,
+`<meta name="robots" content="noindex">`, opened by bookmark or
+pasted link.
+
 ## Screenshots
 
-Captured from the page in dark mode (the page follows the OS — the
-light rendering is the same layout in warm ivory). Served over HTTP
-so the fonts load.
+The live page, as it looks right now — the set in `screenshots/` at
+the repo root, kept current automatically after each deploy by
+`.github/workflows/screenshots.yml` (see `screenshots/README.md`).
+It is the set the portfolio pulls for the project card.
 
-Desktop — 1920×1080, the most common desktop resolution:
+| Desktop, dark | Desktop, light |
+| --- | --- |
+| <img src="screenshots/desktop.png" width="480" alt="Drone light shows on desktop, dark mode — the nav, headline, and starfield hero"> | <img src="screenshots/desktop-light.png" width="480" alt="Drone light shows on desktop, light mode — the same page in warm ivory"> |
 
-![Drone light shows on desktop — the nav, headline, and starfield hero](docs/screenshots/hero.jpg?v=3)
+| Mobile, dark | Mobile, light |
+| --- | --- |
+| <img src="screenshots/mobile.png" width="300" alt="Drone light shows on mobile, dark mode — hamburger nav, stacked hero"> | <img src="screenshots/mobile-light.png" width="300" alt="Drone light shows on mobile, light mode — the same page in warm ivory"> |
 
-Mobile — 390×844, a typical phone viewport. The nav collapses to a
-hamburger, the hero stacks, and the buttons go full-width:
+The Occasions section is shot the same way
+(`occasions-desktop.png`, `occasions-mobile.png`, dark + light) —
+the files land with the next re-shoot; the workflow change is in,
+the shots are not yet taken. `manifest.json` next to them records
+the commit each set was taken at.
 
-![Drone light shows on mobile — hamburger nav, stacked hero](docs/screenshots/hero-mobile.png)
-
-The Formation Studio on a small screen — the same 390×844 viewport,
-scrolled to the canvas. The hearts read clearly at phone width, and
-the caption still names the formation and its drone count:
-
-![The Formation Studio on mobile — interlocking hearts, 80 drones](docs/screenshots/studio-mobile.png)
-
-These are headless captures at a phone viewport, not photos of a
-physical phone — a real-phone screenshot of the studio is still the
-gold standard (see [Still to capture](#still-to-capture-needs-real-shows-cannot-be-faked)).
-
-The live-page set — the main page as it looks right now, desktop +
-mobile in dark and light — lives in `screenshots/` at the repo root
-(`desktop.png`, `mobile.png`, `desktop-light.png`,
-`mobile-light.png`, plus the Occasions section in both themes:
-`occasions-desktop.png`, `occasions-mobile.png`,
-`occasions-desktop-light.png`, `occasions-mobile-light.png`, and
-`manifest.json` with the commit they were taken at). It is kept current automatically after each deploy by
-`.github/workflows/screenshots.yml` (see `screenshots/README.md`);
-it is the set the portfolio pulls for the project card, not the
-`docs/screenshots/` stills above.
+These are headless captures, not photos of a physical phone — a
+real-phone screenshot of the studio is still the gold standard (see
+[Still to capture](#still-to-capture-needs-real-shows-cannot-be-faked)).
+The formations as drawn in the studio — hearts, finale, LOVE — are
+in the [Description](#description) above, from `docs/screenshots/`.
 
 ## Prerequisites
 
@@ -205,7 +263,7 @@ config, not every `getElementById` null. The build also runs in CI,
 before the smoke + geometry tests, and a PR fails if the committed
 `.js` differ from a fresh build.
 
-The deployed page carries a `<!-- whenwhere-drone-light-shows v1.5.1 -->`
+The deployed page carries a `<!-- whenwhere-drone-light-shows v1.5.3 -->`
 comment at the top so it can be traced to a build; releases are listed
 in [CHANGELOG.md](CHANGELOG.md). To release a new version, bump that
 comment in `index.html` and add a section to the changelog.
@@ -301,6 +359,23 @@ to a CMS that emits the same `key → {text, image, alt}` map) only
 means changing how the map is fetched — the override mechanism stays
 the same.
 
+**Privacy — the two Sheets:** the content Sheet and the Inquiries
+Sheet are separate, and private in different ways. The content Sheet
+holds only the page's public copy and photos — the same words anyone
+can already read on the website. Its published CSV link is
+**read-only**: anyone who finds it can read the current copy, but
+cannot change anything through it. Editing is controlled by the
+Sheet's **Share** settings: set General access to **Restricted**
+("Only people added can open"), add the editing accounts as
+**Editor**, and leave **Publish to web** turned on — that is the
+read-only copy the page fetches, and restricting Share does not turn
+it off. If the Sheet is ever set to "Anyone with the link can edit",
+anyone with the edit link can change the site's copy. The Inquiries
+Sheet is never published at all — it holds visitor contact details,
+stays Restricted, and is only ever written to by the Apps Script
+backend. The full steps are in
+[docs/content-editing.md](docs/content-editing.md).
+
 ### Tests
 
 ```bash
@@ -311,7 +386,7 @@ node tests/geometry.mjs         # unit tests for the pure geometry
                                 # (resample, resampleRuns, heartPair,
                                 # thinUniform, wordPoints, skeletonize,
                                 # finalePts, allocateCounts,
-                                # separatePoints, splitSlides) — 52 assertions on
+                                # separatePoints, splitSlides) — 93 assertions on
                                 # window.WHENWHERE.geometry, no JS errors
 node --check tests/smoke.mjs    # syntax-check the tests themselves
 node --check tests/geometry.mjs
@@ -499,9 +574,9 @@ flowchart TB
 The full visitor + manager workflow is in
 [docs/inquiry-pipeline.md](docs/inquiry-pipeline.md).
 
-**Still to do:** submit one test inquiry from the live page (and
-delete the test row from the Sheet afterwards) — the endpoint is wired,
-but no live submission has been confirmed yet.
+**Live submission confirmed 2026-11-30:** a test inquiry from the
+live page landed in the Sheet and the notification email arrived.
+The test rows still need deleting from the Sheet.
 
 Spam guard: the script drops a repeat of the same email + event date
 inside 5 minutes (same "ok" back, no second row or email), and the
@@ -510,18 +585,18 @@ either. A different event date, or waiting it out, goes through.
 
 ## Before launch checklist
 
-- [ ] Test one live submission from the live page (the form is
-      connected — see above) and delete the test row afterwards.
-      Inquiries arrive through the Apps Script backend — no business
-      inbox exists yet, so the page lists no email address.
+- [x] Live submission confirmed 2026-11-30 (see above) — the test
+      rows still need deleting from the Sheet. Inquiries arrive
+      through the Apps Script backend — no business inbox exists
+      yet, so the page lists no email address.
 - [ ] Check the canonical / `og:image` URLs still point at the final home
       once the page moves to `whenwhere.biz` (they already say
       `whenwhere.biz/drone-light-shows/`).
 - [ ] Swap the illustrative photos for real founding-season show photos
       when you have them (the honest disclaimer line under the occasion
       cards stays until then).
-- [ ] Add analytics if you want to measure which package or occasion
-      drives inquiries.
+- [x] Analytics — GoatCounter is live on the site
+      (`whenwherebiz.goatcounter.com`).
 
 ## Open items
 
@@ -550,88 +625,11 @@ crossings.
   page gets real mobile traffic (it changes the glow's look, so not
   casually). Add `srcset` with a 480 w variant when the photos are
   replaced with real show photos.
-- **Magic numbers:** if the studio grows a sixth shape, extract a
-  `GEOMETRY` object with named fields (heart size, centers, tilt, weave
-  depth, crossing thresholds, spin, pulse).
-- **Formation Workbench:** the studio's geometry already lives in
-  `js/geometry.js`, shared with the unlisted workbench at
-  [`workbench/index.html`](workbench/index.html) — a design tool for
-  customer meetings (formation picker, word style controls that only
-  show when words are active, palette picker, "Copy this design"
-  summary). It also carries four seasonal formations the main page
-  doesn't list — a Christmas tree (70 drones, gold star on top,
-  gold/red/white ornaments), the same tree with warm-white garland
-  light strings draped from its three tier ledges (100 drones), a
-  Snowflake (130 drones, six arms
-  with three pairs of branches each), and a snowflake traced from a
-  mybeadpattern.com perler-bead chart, CC0 (95 drones, blue beads,
-  one white bead at the centre) — and four example word pills
-  (happy + new year, merry christmas, just married, happy birthday),
-  all of which split into two moments. It also exports the formation on screen as a Skybrush
-  `.skyc` show file — a takeoff from a ground grid, the held shape,
-  and a landing back to the grid (drone spacing, takeoff spacing,
-  altitude, and hold-time settings; the picture's width follows from
-  the drone spacing, and the takeoff grid has its own spacing so the
-  ground zone can stay tight; the stats line shows the actual lowest
-  and highest drone and the grid footprint, and warns if the highest
-  drone would exceed the ceiling, or the closest pair would fall under
-  the minimum distance). The limits live in one place — `src/rules.ts`,
-  the FAA Part 107 baseline (120m ceiling, 0.5m takeoff
-  floor, 1.5m minimum distance) plus an optional per-venue override,
-  so a venue with a waiver only edits that file and the preview, the
-  warnings, and the export all move together. The export declares its
-  safety thresholds in the file — the ceiling in force, the minimum
-  distance between drones, and a navigation floor at the lowest drone
-  so the ground grid isn't flagged as too close. The same formation
-  also exports as a zipped set of per-drone CSVs (Time, x, y, z, R, G,
-  B every second, the universal exchange format) and as a Google Earth
-  .kmz (one flight path per drone, anchored to the venue's latitude
-  and longitude and the show's orientation, which are saved in the
-  browser). The venue can be typed, or picked on a map: a "Find on
-  map" button opens a modal with an address search (Nominatim) and an
-  interactive OpenStreetMap (Leaflet, vendored locally) — click the
-  map or drag the pin to place the takeoff grid, then "Use this
-  location" fills the latitude/longitude. Either page can also open
-  the formation in the 3D preview
-  (`preview-3d.html`, Three.js vendored locally, no CDN): the show as
-  glowing drones in a night sky, with a video-editor timeline (a 10s
-  ruler; the show's segments shaded — takeoff, each moment, dark
-  reconfigures, landing — with a gold bar at each boundary; click to
-  seek with snap, drag to scrub), orbit camera (Audience / Top /
-  Side), a "Tilt toward the audience" slider (0–45° — the top leans
-  toward the viewers, so the picture faces them on the ground and
-  stands shorter under a ceiling), and the drones shown dim during
-  takeoff and landing so the climb can be followed — their show
-  lights are off then, and they light up in full colour when the
-  picture forms. A word message split into moments flies the same
-  way: the drones hold the first moment, go dark, reconfigure to the
-  next one and light up again, and the title names the moment on
-  screen. A ← Back link at the top goes back to where you came from,
-  or to the page that sent you here when the preview opened in its own
-  tab — the workbench from the workbench, the main site from the studio
-  or a direct visit. The preview's Show picker has a "Your words" entry, and a
-  word box under it types a new message straight into the preview.
-  The view is fully steerable: drag to orbit,
-  right-drag (or Shift-drag) to move it, scroll or pinch to zoom, or
-  use the on-screen pad (the arrow buttons and arrow keys move the
-  camera — up raises it, so the picture shifts down; + / − zoom,
-  0 resets) at the bottom right of the sky. A "Show measurements"
-  box draws dashed dimension lines in the sky — how wide and tall
-  the picture is, how high its centre sits and how far above the
-  ground it spans, and the takeoff grid's footprint on the ground —
-  so the show's size on the ground, where it starts, and in the sky,
-  where it grows to, can both be read off the picture. The studio preview
-  shows the same rules as a compliance line under the canvas: the
-  formation as a real show at 3m spacing and 40m centre altitude, with
-  its highest drone and closest pair, and whether it sits inside the
-  ceiling in force. The takeoff and landing
-  are straight lines, 30s each; run Skybrush Live's show adaptation
-  for a layered takeoff on a real flight. The export sits in the right
-  column under the preview. It is unlisted on purpose:
-  no link from the site, `<meta name="robots" content="noindex">`,
-  opened by bookmark or pasted link. The sequencer is the next
-  phase; see the proposal in
-  `~/workspace/your_files/whenwhere-formation-workbench-proposal.md`.
+- **Magic numbers:** the geometry still carries its constants
+  scattered through the formation functions — extract a `GEOMETRY`
+  object with named fields (heart size, centers, tilt, weave depth,
+  crossing thresholds, spin, pulse) when the next formation lands.
+- **Sequencer (next phase):** the workbench exports a straight takeoff → hold → landing show; a real sequencer with layered takeoffs is the next phase.
 
 ### Still to capture (needs real shows, cannot be faked)
 
@@ -654,6 +652,7 @@ whenwhere-drone-light-shows/
 ├── apps-script/
 │   └── Code.gs                 # Apps Script doPost for the inquiry Sheet
 ├── index.html                  # the page (source of truth — see Local Development)
+├── preview-3d.html             # 3D preview page (Three.js, vendored) — unlisted
 ├── style.css                   # the page's CSS, linked from index.html
 ├── src/                        # the page scripts (TypeScript — the .js the pages load are emitted into js/)
 │   ├── config.ts               # launch settings (endpoint, fleet, palettes, cooldown, dates, content CSV) — emits ../js/config.js
@@ -675,6 +674,7 @@ whenwhere-drone-light-shows/
 ├── content.json                # the page content, local fallback for the Sheet
 ├── tools/
 │   ├── build.py                # image optimization + checks (index.html is the source of truth)
+│   ├── cache_bust.py           # stamps local script/link refs with ?v=<sha> in CI (repo files stay clean)
 │   └── readability-lab.html    # word-readability diagnostic (drives the live page)
 ├── js/                         # generated page scripts (committed — see src/ above)
 │   ├── config.js               # launch settings (generated from src/config.ts)
@@ -694,6 +694,10 @@ whenwhere-drone-light-shows/
 │   ├── mobile.png              # current mobile shot (390×844, dark mode)
 │   ├── desktop-light.png      # current desktop shot (1440×900, light mode)
 │   ├── mobile-light.png       # current mobile shot (390×844, light mode)
+│   ├── occasions-desktop.png   # Occasions section, desktop (dark + light) — lands with the next re-shoot
+│   ├── occasions-mobile.png    # Occasions section, mobile (dark + light) — lands with the next re-shoot
+│   ├── occasions-desktop-light.png  # Occasions section, desktop, light — lands with the next re-shoot
+│   ├── occasions-mobile-light.png   # Occasions section, mobile, light — lands with the next re-shoot
 │   ├── manifest.json           # commit + date the set was taken at
 │   ├── README.md               # the screenshots convention
 │   └── archive/                # superseded shots, original names kept
@@ -706,12 +710,20 @@ whenwhere-drone-light-shows/
 │   ├── inquiry-pipeline.md     # inquiry-to-show workflow, visitor + manager views
 │   ├── readability-floor.md    # measured minimum dots per letter/word (25px floor)
 │   ├── readability-floor/      # probe renders behind that table
+│   ├── small-and-mid-scale-drone-shows.md  # verified rewrite of a 2015–2026 research survey
+│   ├── small-and-mid-scale-drone-shows.pdf # the source survey it verifies
 │   └── screenshots/            # hero (desktop + mobile), mobile studio, formation stills, assembly + finale GIFs (for this README)
 ├── tests/
 │   ├── smoke.mjs               # CDP smoke test: formation counts, labels, JS errors
 │   ├── workbench-smoke.mjs     # CDP smoke test for the workbench: formations, words, palette, design summary, Skybrush export
 │   ├── geometry.mjs            # CDP unit tests: pure geometry, 93 assertions
 │   └── capture-assembly.mjs    # CDP frame capture for the assembly GIF
+├── vendor/
+│   ├── three/
+│   │   └── three.module.min.js   # Three.js r170, for the 3D preview
+│   └── leaflet/
+│       ├── leaflet.js          # Leaflet 1.9.4, for the venue map
+│       └── leaflet.css
 ├── CHANGELOG.md                # one line per shipped change, dated
 ├── README.md
 └── LICENSE                     # © 2026 When&Where.biz, all rights reserved

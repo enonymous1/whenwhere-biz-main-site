@@ -13,9 +13,17 @@
 #            enonymous1/gh-actions (capture logic lives there). The
 #            set: desktop 1440x900 + mobile 390x844, light AND dark,
 #            so the light shots sit next to the dark ones for easy
-#            comparison. Main page only — the workbench and 3D preview
-#            are not shot yet (they need longer waits and interaction).
-#   commit — download the artifact, copy the four PNGs into
+#            comparison — two shots per theme pair: the home viewport,
+#            and the Occasions section (#occasions), which is the
+#            first themed section. The home pair looks the same in
+#            both themes (the nav/hero/strip are night in both by
+#            design); the Occasions pair is where light vs dark is
+#            visible. The Occasions shot scrolls the section into view
+#            first, then waits 2s — its six photos are loading="lazy"
+#            and come out empty without the scroll. Main page only —
+#            the workbench and 3D preview are not shot yet (they need
+#            longer waits and interaction).
+#   commit — download the artifact, copy the eight PNGs into
 #            screenshots/, write a fresh manifest, commit + push, then
 #            dispatch the deploy workflow so the new shots go live.
 #            (A push made with GitHub's own token does not trigger
@@ -30,8 +38,8 @@
 # gates.
 #
 # Ref is @main, not @v1: v1 still points at gh-actions v0.2.0, and
-# main is v0.2.2 (verified live 2026-11-29). Move the caller to @v1
-# once v0.2.2 is tagged and v1 is moved to it.
+# main is v0.2.5 (verified live 2026-11-30). Move the caller to @v1
+# once v0.2.5 is tagged and v1 is moved to it.
 #
 # Trigger: by hand (workflow_dispatch), or automatically when the
 # Deploy to GitHub Pages workflow finishes — but only when that
@@ -93,6 +101,7 @@ jobs:
     uses: enonymous1/gh-actions/.github/workflows/screenshot.yml@main
     with:
       url: https://enonymous1.github.io/whenwhere-drone-light-shows/
+      shots: '[{"name":"home","path":"/"},{"name":"occasions","path":"/","selector":"#occasions","actions":[{"type":"scroll","selector":"#occasions"},{"type":"wait","ms":2000}]}]'
       viewports: "desktop:1440x900,mobile:390x844"
       themes: "light,dark"
       artifact_name: drone-light-shows-screenshots
@@ -118,6 +127,10 @@ jobs:
           cp shot/home-mobile-dark.png screenshots/mobile.png
           cp shot/home-desktop-light.png screenshots/desktop-light.png
           cp shot/home-mobile-light.png screenshots/mobile-light.png
+          cp shot/occasions-desktop-dark.png screenshots/occasions-desktop.png
+          cp shot/occasions-mobile-dark.png screenshots/occasions-mobile.png
+          cp shot/occasions-desktop-light.png screenshots/occasions-desktop-light.png
+          cp shot/occasions-mobile-light.png screenshots/occasions-mobile-light.png
           python3 - <<'EOF'
           import json, datetime, os
           manifest = {
@@ -129,7 +142,11 @@ jobs:
               "desktop": {"file": "desktop.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "dark"},
               "mobile": {"file": "mobile.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "dark"},
               "desktop-light": {"file": "desktop-light.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "light"},
-              "mobile-light": {"file": "mobile-light.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "light"}
+              "mobile-light": {"file": "mobile-light.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "light"},
+              "occasions-desktop": {"file": "occasions-desktop.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "dark"},
+              "occasions-mobile": {"file": "occasions-mobile.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "dark"},
+              "occasions-desktop-light": {"file": "occasions-desktop-light.png", "viewport": "1440x900", "deviceScaleFactor": 1, "theme": "light"},
+              "occasions-mobile-light": {"file": "occasions-mobile-light.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "light"}
             }
           }
           with open("screenshots/manifest.json", "w") as f:

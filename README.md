@@ -108,8 +108,10 @@ gold standard (see [Still to capture](#still-to-capture-needs-real-shows-cannot-
 The live-page set — the main page as it looks right now, desktop +
 mobile in dark and light — lives in `screenshots/` at the repo root
 (`desktop.png`, `mobile.png`, `desktop-light.png`,
-`mobile-light.png`, plus `manifest.json` with the commit they were
-taken at). It is kept current automatically after each deploy by
+`mobile-light.png`, plus the Occasions section in both themes:
+`occasions-desktop.png`, `occasions-mobile.png`,
+`occasions-desktop-light.png`, `occasions-mobile-light.png`, and
+`manifest.json` with the commit they were taken at). It is kept current automatically after each deploy by
 `.github/workflows/screenshots.yml` (see `screenshots/README.md`);
 it is the set the portfolio pulls for the project card, not the
 `docs/screenshots/` stills above.

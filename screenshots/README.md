@@ -8,8 +8,20 @@ viewports, so the two themes compare directly:
 - `mobile.png` — 390×844 viewport, dark mode, deviceScaleFactor 2
 - `desktop-light.png` — 1440×900 viewport, light mode
 - `mobile-light.png` — 390×844 viewport, light mode, deviceScaleFactor 2
+- `occasions-desktop.png` — the Occasions section, 1440×900, dark mode
+- `occasions-mobile.png` — the Occasions section, 390×844, dark mode
+- `occasions-desktop-light.png` — the Occasions section, 1440×900, light mode
+- `occasions-mobile-light.png` — the Occasions section, 390×844, light mode
 - `manifest.json` — the commit the set was taken at, the date, and the
   viewport + theme each shot used
+
+Two shots per theme pair: the home viewport, and the Occasions
+section (`#occasions`), the first themed section on the page. The
+home pair looks the same in both themes — the nav, hero, and strip
+are night in both by design — so the Occasions pair is where light
+vs dark is visible (warm ivory vs deep navy). The Occasions shot
+scrolls the section into view first, then waits 2s: its six photos
+are `loading="lazy"` and come out empty without the scroll.
 
 Main page only. The workbench and the 3D preview are not shot here
 (they need longer waits and interaction); the formation stills and
@@ -37,8 +49,8 @@ without a hand: after every successful deploy it runs three jobs —
 `check` (is the set stale, by the rule above; no manifest at all
 counts as stale, so the first run seeds the set), `shoot` (the
 central screenshot workflow in `enonymous1/gh-actions`, narrowed to
-this set: 1440×900 + 390×844, light + dark), and `commit` (copies
-the four PNGs in, writes a fresh `manifest.json` with `source:
+this set: 1440×900 + 390×844, light + dark, home viewport plus the
+Occasions section), and `commit` (copies the eight PNGs in, writes a fresh `manifest.json` with `source:
 "live"` and the deployed commit, pushes, then dispatches the deploy
 workflow so the new shots go live — a push made with GitHub's own
 token does not trigger other workflows, so the dispatch is what

@@ -444,10 +444,7 @@ positions), cropped to the stage. The hero still is a plain headless
 screenshot of the top of the page at 1920×1080, served over a local
 server so the fonts load. The mobile hero and mobile studio stills are
 the same recipe at 390×844 (a typical phone viewport), with the studio
-shot scrolled to the canvas so the formation is in frame (capture
-script: `~/workspace/.scratch/ww-capture-drone-responsive.mjs`, usage
-`node ww-capture-drone-responsive.mjs <page-url> <dark|light> <width>
-<height> <hero|studio> <out.png>`). The hero background is the animated
+shot scrolled to the canvas so the formation is in frame. The hero background is the animated
 starfield canvas now (not the old hero photo), so it draws the same
 over `file://` or HTTP — the photo is kept in `assets/` only as the
 social-preview (`og:image`) image. Capture it in dark mode (the page follows the OS;

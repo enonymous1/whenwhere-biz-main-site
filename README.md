@@ -635,7 +635,7 @@ crossings.
 
 - **A real phone screenshot** of the studio on a small screen. A
   headless capture at a 390×844 phone viewport now exists
-  (`docs/screenshots/studio-mobile.png`, in the Screenshots section)
+  (`docs/screenshots/studio-mobile.png`)
   — a photo of a physical phone is still the gold standard.
 - **A 15-second screen recording** of a full show night, if one exists
   from a rehearsal — that belongs in the gallery/showcase, not the

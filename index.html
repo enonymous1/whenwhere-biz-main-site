@@ -84,6 +84,7 @@
       .nav-links{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
       .nav-links a{color:#cfd7ff;text-decoration:none;font-size:.92rem;padding:9px 5px;white-space:nowrap}
       .nav-links a:hover{color:#fff}
+      .nav-links a.nav-drone{display:none} /* desktop: the blue button carries this link; the menu copy is mobile-only */
         .nav-toggle{display:none;background:none;border:1px solid #33407a;border-radius:9px;padding:12px 11px;cursor:pointer;flex-direction:column;gap:5px;align-items:center;justify-content:center}
         .nav-toggle span{display:block;width:22px;height:2px;background:#d9a441;border-radius:1px;transition:transform .2s ease,opacity .2s ease}
         .nav-toggle:focus-visible{outline:2px solid #d9a441;outline-offset:2px}
@@ -315,18 +316,20 @@
         .gallery figure.wide{grid-column:span 1}
         .gallery img,.gallery figure.wide img{height:220px}
         .hero-in{padding:72px 0 60px}
-        .nav-in{gap:10px;padding:10px 14px}
+        .nav-in{gap:8px;padding:10px 10px}
         .brand{font-size:1rem;min-width:0}
         .brand small{letter-spacing:.12em;font-size:.55rem}
         .brand small{display:none}
         .nav-links{gap:2px;flex-wrap:wrap}
         .nav-links a{padding:7px 8px;font-size:.88rem}
         .nav-cta{padding:8px 13px;font-size:.85rem;white-space:nowrap}
+        .btn.drone{display:none} /* mobile: the drone link lives in the hamburger menu instead */
         .nav-toggle{display:inline-flex}
         .nav-links{display:none}
         .nav-links.open{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:6px 0 2px}
         .nav-links.open a{padding:12px 4px;border-top:1px solid #33407a}
         .nav-links.open a:first-child{border-top:0}
+        .nav-links.open a.nav-drone{display:block}
         form.inquiry{padding:20px}
       }
       @media (prefers-reduced-motion: reduce){
@@ -349,6 +352,7 @@
           <a href="#reviews">Reviews</a>
           <a href="#about">About</a>
           <a href="#inquire">Contact</a>
+          <a class="nav-drone" href="https://enonymous1.github.io/whenwhere-drone-light-shows/">Drone Light Shows →</a>
         </div>
         <a class="btn small drone" href="https://enonymous1.github.io/whenwhere-drone-light-shows/">Drone Light Shows →</a>
         <a class="btn small nav-cta" href="#inquire">Start an inquiry</a>

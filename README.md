@@ -105,6 +105,15 @@ These are headless captures at a phone viewport, not photos of a
 physical phone — a real-phone screenshot of the studio is still the
 gold standard (see [Still to capture](#still-to-capture-needs-real-shows-cannot-be-faked)).
 
+The live-page set — the main page as it looks right now, desktop +
+mobile in dark and light — lives in `screenshots/` at the repo root
+(`desktop.png`, `mobile.png`, `desktop-light.png`,
+`mobile-light.png`, plus `manifest.json` with the commit they were
+taken at). It is kept current automatically after each deploy by
+`.github/workflows/screenshots.yml` (see `screenshots/README.md`);
+it is the set the portfolio pulls for the project card, not the
+`docs/screenshots/` stills above.
+
 ## Prerequisites
 
 To **view** the page you need nothing but a browser. To **rebuild** it
@@ -638,7 +647,8 @@ crossings.
 whenwhere-drone-light-shows/
 ├── .github/
 │   └── workflows/
-│       └── pages.yml           # build + type-check + smoke test + geometry tests + deploy on push to main
+│       ├── pages.yml           # build + type-check + smoke test + geometry tests + deploy on push to main
+│       └── screenshots.yml     # shoot the live main page after a successful deploy, commit the fresh set
 ├── apps-script/
 │   └── Code.gs                 # Apps Script doPost for the inquiry Sheet
 ├── index.html                  # the page (source of truth — see Local Development)
@@ -677,6 +687,14 @@ whenwhere-drone-light-shows/
 ├── workbench/
 │   ├── index.html              # Formation Workbench (unlisted, noindex) — design tool for customer meetings
 │   └── style.css               # workbench styles (Night & Gold, system-aware; the canvas stays a dark sky)
+├── screenshots/               # the live main page, desktop + mobile, dark + light (auto-committed — see screenshots/README.md)
+│   ├── desktop.png             # current desktop shot (1440×900, dark mode)
+│   ├── mobile.png              # current mobile shot (390×844, dark mode)
+│   ├── desktop-light.png      # current desktop shot (1440×900, light mode)
+│   ├── mobile-light.png       # current mobile shot (390×844, light mode)
+│   ├── manifest.json           # commit + date the set was taken at
+│   ├── README.md               # the screenshots convention
+│   └── archive/                # superseded shots, original names kept
 ├── assets/                     # photos (social-preview hero + 6 occasion cards, optimized JPEG)
 │   ├── hero.jpg                # og:image only — the hero is the starfield canvas (1248×832, 161 KB)
 │   └── weddings.jpg … proposals.jpg   # occasion cards (900 px wide, ~30–104 KB)

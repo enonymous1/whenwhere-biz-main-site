@@ -14,7 +14,7 @@
   }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:84px} /* anchored sections land 84px down, clear of the 70px sticky nav */
 /* Themed scrollbar (2026-11-19): the browser default is a light
    track, which sticks out against the Night & Gold page. Track in
    the page background, thumb in the muted line color, gold on

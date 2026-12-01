@@ -7,8 +7,10 @@ through an inquiry form, and can preview formations in an interactive
 Formation Studio that draws each design with the drone count it actually
 needs.
 
-**Live site:** <https://enonymous1.github.io/whenwhere-drone-light-shows/>
-— GitHub Pages, deployed from this repo (see [Deployment](#deployment)).
+**Live site:** <https://whenwhere.biz/drone-light-shows/>
+— GitHub Pages, deployed from the main-site repo (`enonymous1/whenwhere-biz-main-site`, under
+`drone-light-shows/`). The dev home for the tools stays live at
+<https://enonymous1.github.io/whenwhere-drone-light-shows/> — see below.
 
 ## Description
 
@@ -88,6 +90,11 @@ over HTTP and open [tools/readability-lab.html](tools/readability-lab.html) —
 it re-renders every letter from the real pipeline as you move the controls.
 
 ## Formation Workbench & 3D preview
+
+> Held back from the public site for now — the workbench and the 3D
+> preview are not deployed from the main repo (they are excluded
+> from the Pages artifact). They stay live in the dev repo above
+> until the auth gate for them is designed.
 
 The studio on the main page shows the five public formations. The
 unlisted [Formation Workbench](workbench/index.html) is the design
@@ -482,28 +489,32 @@ new URL as `INQUIRY_ENDPOINT` in `js/config.js` and push.
 
 Hosted on GitHub Pages via GitHub Actions — free, fast, versioned in
 git, and the form posts to a free Apps Script Web app (no server to run).
-The workflow (`.github/workflows/pages.yml`) rebuilds `index.html` from
-source, runs the smoke test, and deploys the freshly built site on every
-push to `main`. The live page is always current with the repo: you never
-deploy by hand, and you never have to remember to rebuild before
-pushing — the workflow does both.
+This page lives in the main-site repo (`enonymous1/whenwhere-biz-main-site`,
+under `drone-light-shows/`), and its deploy is the unified workflow at
+the repo root (`.github/workflows/pages.yml`): it validates the main
+site, runs this page's gates (build.py, TypeScript build, smoke tests,
+geometry tests, cache-bust), stages the whole site, and deploys on
+every push to `main`. The live page is always current with the repo:
+you never deploy by hand, and you never have to remember to rebuild
+before pushing — the workflow does both.
 
-**One-time setup:**
+The 3D preview and Formation Workbench are held back from this deploy
+(see above) — they stay live in the dev repo
+(`enonymous1/whenwhere-drone-light-shows`, at its github.io URL), which
+keeps its own deploy workflow, until the auth gate for them is designed.
 
-1. Upload this folder's contents (including `.github/` and `tools/`) to
-   the root of a public repo, e.g. `enonymous1/whenwhere-drone-light-shows`.
-2. Repo → **Settings → Pages → Build and deployment → Source: GitHub
-   Actions** → Save. (Not "Deploy from a branch" — that would publish
-   the committed file and skip the build.)
-3. Push to `main`. Watch the run under the repo's **Actions** tab; it
-   takes ~1–2 minutes. The live URL is
-   `https://enonymous1.github.io/whenwhere-drone-light-shows/`.
+**One-time setup (already done for the main repo):** repo →
+**Settings → Pages → Build and deployment → Source: GitHub Actions** →
+Save. (Not "Deploy from a branch" — that would publish the committed
+file and skip the build.) Push to `main`. Watch the run under the
+repo's **Actions** tab; it takes a few minutes. The live URL is
+`https://whenwhere.biz/drone-light-shows/`.
 
 **How it stays current:** any push to `main` — a copy change, a fleet
 count, a new photo, a build-script fix — triggers a fresh build, the
-smoke test, and a deploy. Pull requests run the build and the smoke test
-but do not deploy, and fail if the committed `index.html` is stale
-(rebuild locally and commit it). To redeploy without a code change:
+smoke test, and a deploy. A push that changes a `.ts` source without
+rebuilding the committed `.js` fails the gates (rebuild locally and
+commit it). To redeploy without a code change:
 **Actions → Deploy to GitHub Pages → Run workflow**.
 
 When the full site is ready, move these files under

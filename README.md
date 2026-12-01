@@ -189,6 +189,28 @@ This page serves at `whenwhere.biz` itself (since 2026-12-01 — the
 change). The drone page links home to the main site's project URL,
 which still works.
 
+### Drone light shows (merged in)
+
+The drone light shows page lives in this repo under
+`drone-light-shows/` (a subtree merge of
+`enonymous1/whenwhere-drone-light-shows`, history preserved) and
+serves at `whenwhere.biz/drone-light-shows/`. One push deploys both
+pages: the unified workflow (`.github/workflows/pages.yml`) runs the
+main-site checks and the drone page's gates, then stages everything.
+
+**Held back:** the 3D preview (`preview-3d.html` +
+`js/preview-3d.js`) and the Formation Workbench (`workbench/`) are in
+the repo but are NOT deployed from here — the stage step removes them
+and the workflow fails if any of them leaks into the artifact. They
+stay live in the dev repo (`enonymous1/whenwhere-drone-light-shows`,
+at its github.io URL) until the auth gate for them is designed.
+`js/workbench/skyc.js` is not gated: the public drone page loads it
+for the studio's compliance line.
+
+**Sync rule:** the dev repo is the workshop — public-page changes
+made there must be copied here (and vice versa), or the two copies
+drift. The tools never come over; only the public page does.
+
 ## Project structure
 
 ```text
@@ -211,8 +233,14 @@ whenwhere-biz-main-site/
 ├── index.html                  # the page (content tagged data-content / data-content-img)
 ├── content.json                # the page content, local fallback for the Sheet
 ├── CNAME                       # whenwhere.biz — the custom domain claim
-├── drone-light-shows/
-│   └── index.html              # redirect stub → the drone page's own home
+├── drone-light-shows/          # the drone light shows page (subtree merge of enonymous1/whenwhere-drone-light-shows)
+│   ├── index.html              # the page (TypeScript studio, content tagged data-content / data-content-img)
+│   ├── style.css
+│   ├── src/                    # TypeScript sources (config, rules, geometry, studio, workbench, preview-3d)
+│   ├── js/                     # emitted .js, committed (incl. js/workbench/skyc.js, which the public page needs)
+│   ├── workbench/ + preview-3d.html  # HELD BACK — in the repo, never deployed from here (see below)
+│   ├── screenshots/            # desktop + mobile, light + dark, home + occasions
+│   └── README.md               # the drone page's own docs
 ├── assets/                     # photos (hero, barn, ceremony, dancing, drone-hearts)
 ├── README.md
 └── LICENSE                     # © 2026 When&Where.biz, all rights reserved

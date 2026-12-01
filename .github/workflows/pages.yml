@@ -1,12 +1,15 @@
-# Deploy the WhenWhere.biz main site to GitHub Pages.
+# Deploy the WhenWhere.biz main site + drone light shows page to GitHub Pages.
 #
-# The page is a single self-contained index.html (exported from the
-# WhenWhere.biz Main Site build) — no build step, no backend. Every push
-# to main deploys it as-is, so the live demo is always current with the
-# repo.
+# One repo, one deploy: the main site at the root and the drone light
+# shows page under drone-light-shows/ (a subtree merge of
+# enonymous1/whenwhere-drone-light-shows). Every push to main runs both
+# sites' gates and deploys the whole site, so the live pages are always
+# current with the repo.
 #
-# One-time setup (repo owner): Settings -> Pages -> Build and deployment
-# -> Source: GitHub Actions. Then push to main and watch this run.
+# The drone page's own deploy workflow is NOT used anymore — its gates
+# (build.py, TypeScript build, smoke tests, workbench smoke, geometry
+# tests, cache-bust) live in the drone-gates job below. Do not swap this
+# workflow for the reusable one: it does not run those gates.
 #
 # Jobs are split on purpose — validate, then build, then deploy — and
 # build and deploy are separate jobs, not two steps in one job. A single
@@ -21,9 +24,16 @@
 # drone-light-shows/) — docs/ (setup guides, Code.gs) is not served.
 # CNAME must be staged: it is what tells GitHub Pages that
 # whenwhere.biz belongs to this repo. Without it in the artifact, the
-# domain stays on the coming-soon repo. drone-light-shows/ must be
-# staged too: it is the redirect stub that makes
-# whenwhere.biz/drone-light-shows/ work.
+# domain stays on the coming-soon repo.
+#
+# The gate: the 3D preview (preview-3d.html + js/preview-3d.js) and the
+# Formation Workbench (workbench/) are HELD BACK — they are in the repo
+# but must never deploy from here. They stay live in the dev repo
+# (enonymous1/whenwhere-drone-light-shows, at its github.io URL) until
+# the auth gate for them is designed. The stage step removes them from
+# the staged copy and the verify step fails the build if any of them
+# leaked in. js/workbench/skyc.js is NOT gated: the public page loads it
+# for the studio's compliance line (build.py asserts the load order).
 # The validate job gates every deploy on the page's scripts parsing and
 # the data file being valid JSON.
 name: Deploy to GitHub Pages
@@ -45,7 +55,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
+  validate-main:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -69,20 +79,96 @@ jobs:
           # The custom domain claim: CNAME must exist and name whenwhere.biz,
           # or the domain stays on the coming-soon repo after this deploy.
           assert pathlib.Path('CNAME').read_text().strip() == 'whenwhere.biz', 'CNAME must contain whenwhere.biz'
-          # The drone redirect stub must exist and point at the drone site,
-          # or whenwhere.biz/drone-light-shows/ 404s after this deploy.
-          stub = pathlib.Path('drone-light-shows/index.html')
-          assert stub.exists(), 'drone-light-shows/index.html missing'
-          assert 'https://enonymous1.github.io/whenwhere-drone-light-shows/' in stub.read_text(), 'stub must redirect to the drone site'
           print(f'validate ok: {len(scripts)} scripts, content.json parses, endpoint x2')
           EOF
 
+  drone-gates:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: drone-light-shows
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install Pillow
+
+      - name: Build the drone page
+        run: python3 tools/build.py
+
+      # A change to the generator or its source without rebuilding the
+      # committed page fails here, so the repo never lands a stale
+      # index.html.
+      - name: Committed drone page must match a fresh build
+        run: git diff --exit-code -- index.html
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      # The page scripts are TypeScript (src/config.ts, src/rules.ts,
+      # src/geometry.ts, src/studio.ts, src/workbench/*.ts,
+      # src/preview-3d.ts): tsc emits the .js files the pages load into
+      # js/, and the emitted .js are committed so the Pages
+      # artifact always has them.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the page scripts
+        run: npm run build
+
+      # A change to a .ts source without rebuilding the committed .js
+      # fails here, so the repo never lands stale generated code.
+      - name: Committed scripts must match a fresh build
+        run: git diff --exit-code -- js/config.js js/rules.js js/geometry.js js/studio.js js/workbench/workbench.js js/workbench/skyc.js js/workbench/venue-map.js js/preview-3d.js
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+
+      # Use the binary setup-chrome itself verified with --version: the
+      # runner image's preinstalled Chrome is a different binary and may
+      # not start under the test's flags (the Nov 17 run failed exactly
+      # there — "DevTools endpoint never came up").
+      - name: Smoke test the Formation Studio
+        run: node tests/smoke.mjs
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      - name: Smoke test the Formation Workbench
+        run: node tests/workbench-smoke.mjs
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      - name: Geometry unit tests
+        run: node tests/geometry.mjs
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
   build:
-    needs: validate
+    needs: [validate-main, drone-gates]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      # Stamp the drone project's own scripts and stylesheets with the
+      # deploy commit (?v=<sha>) so a push can never serve a stale cached
+      # .js against new HTML — the mismatch that left the 3D preview black
+      # on 2026-11-29 (a cached old preview-3d.js ran against the new
+      # page and crashed on the removed #timeRange before the first
+      # frame). The rewrite happens in this checkout only, after every
+      # check above; the repo files stay clean.
+      - name: Stamp drone scripts and styles with the deploy version
+        working-directory: drone-light-shows
+        run: python3 tools/cache_bust.py ${{ github.sha }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -93,7 +179,32 @@ jobs:
           cp index.html content.json favicon.png CNAME site/
           cp -r assets/. site/assets/
           cp -r screenshots/. site/screenshots/
-          cp drone-light-shows/index.html site/drone-light-shows/
+          cp -r drone-light-shows/. site/drone-light-shows/
+          # The gate: the 3D preview + workbench are held back — they are
+          # in the repo but must never deploy from here. (The dev repo
+          # keeps them live at its github.io URL until the auth gate
+          # lands.) js/workbench/skyc.js stays: the public page loads it
+          # for the studio's compliance line.
+          rm -rf site/drone-light-shows/workbench site/drone-light-shows/preview-3d.html site/drone-light-shows/js/preview-3d.js
+          # node_modules is a local build artefact, never part of the site.
+          rm -rf site/drone-light-shows/node_modules
+
+      - name: Verify the gate — the tools must not be in the staged site
+        run: |
+          python3 - <<'EOF'
+          import pathlib
+          site = pathlib.Path('site/drone-light-shows')
+          for banned in ('workbench', 'preview-3d.html', 'js/preview-3d.js'):
+              assert not (site / banned).exists(), f'gated path leaked into the deploy: {banned}'
+          html = (site / 'index.html').read_text()
+          assert 'preview-3d' not in html, 'staged drone page still references the 3D preview'
+          assert 'view3dBtn' not in html, 'staged drone page still has the 3D button'
+          # The only workbench/ reference allowed is the shared skyc.js
+          # library, which the studio's compliance line needs.
+          assert html.count('workbench/') == 1, f"unexpected workbench/ references: {html.count('workbench/')}"
+          assert '<script src="js/workbench/skyc.js">' in html, 'staged drone page lost js/workbench/skyc.js'
+          print('gate ok: workbench + preview absent, skyc.js present')
+          EOF
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

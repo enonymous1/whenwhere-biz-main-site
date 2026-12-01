@@ -1,11 +1,12 @@
-# Keep screenshots/ current automatically: shoot the live main page
+# Keep drone-light-shows/screenshots/ current automatically: shoot the live drone page
 # after every successful deploy, and commit the fresh shots back to
 # the repo.
 #
 # Three jobs, one chain:
 #   check  — is the set stale? Newest commit touching the page files
-#            (index.html, style.css, src/, js/, tools/build.py)
-#            versus the commit in screenshots/manifest.json. Not
+#            (drone-light-shows/index.html, style.css, src/, js/,
+#            tools/build.py) versus the commit in
+#            drone-light-shows/screenshots/manifest.json. Not
 #            stale, the run stops here — the starfield is random every
 #            capture, so the gate is the git history, never the image
 #            bytes. No manifest at all (first run) counts as stale.
@@ -48,7 +49,7 @@
 # force=true to re-shoot even when the set looks current — the only
 # way back from a bad set (a manifest that calls an error page
 # current), since the gate would otherwise skip every re-shoot.
-name: Screenshots
+name: Drone Screenshots
 
 on:
   workflow_dispatch:
@@ -83,11 +84,11 @@ jobs:
           echo "deploy_sha=$short_sha" >> "$GITHUB_OUTPUT"
           if [ "${{ inputs.force }}" = "true" ]; then
             echo "stale=true" >> "$GITHUB_OUTPUT"
-          elif [ ! -f screenshots/manifest.json ]; then
+          elif [ ! -f drone-light-shows/screenshots/manifest.json ]; then
             echo "stale=true" >> "$GITHUB_OUTPUT"
           else
-            manifest_commit=$(jq -r .commit screenshots/manifest.json)
-            page_commit=$(git log -1 --format=%H -- index.html style.css src js tools/build.py)
+            manifest_commit=$(jq -r .commit drone-light-shows/screenshots/manifest.json)
+            page_commit=$(git log -1 --format=%H -- drone-light-shows/index.html drone-light-shows/style.css drone-light-shows/src drone-light-shows/js drone-light-shows/tools/build.py)
             if git merge-base --is-ancestor "$page_commit" "$manifest_commit"; then
               echo "stale=false" >> "$GITHUB_OUTPUT"
             else
@@ -100,7 +101,7 @@ jobs:
     if: ${{ needs.check.outputs.stale == 'true' }}
     uses: enonymous1/gh-actions/.github/workflows/screenshot.yml@main
     with:
-      url: https://enonymous1.github.io/whenwhere-drone-light-shows/
+      url: https://whenwhere.biz/drone-light-shows/
       shots: '[{"name":"home","path":"/"},{"name":"occasions","path":"/","selector":"#occasions","actions":[{"type":"scroll","selector":"#occasions"},{"type":"wait","ms":2000}]}]'
       viewports: "desktop:1440x900,mobile:390x844"
       themes: "light,dark"
@@ -123,14 +124,14 @@ jobs:
           DEPLOY_SHA: ${{ needs.check.outputs.deploy_sha }}
         shell: bash
         run: |
-          cp shot/home-desktop-dark.png screenshots/desktop.png
-          cp shot/home-mobile-dark.png screenshots/mobile.png
-          cp shot/home-desktop-light.png screenshots/desktop-light.png
-          cp shot/home-mobile-light.png screenshots/mobile-light.png
-          cp shot/occasions-desktop-dark.png screenshots/occasions-desktop.png
-          cp shot/occasions-mobile-dark.png screenshots/occasions-mobile.png
-          cp shot/occasions-desktop-light.png screenshots/occasions-desktop-light.png
-          cp shot/occasions-mobile-light.png screenshots/occasions-mobile-light.png
+          cp shot/home-desktop-dark.png drone-light-shows/screenshots/desktop.png
+          cp shot/home-mobile-dark.png drone-light-shows/screenshots/mobile.png
+          cp shot/home-desktop-light.png drone-light-shows/screenshots/desktop-light.png
+          cp shot/home-mobile-light.png drone-light-shows/screenshots/mobile-light.png
+          cp shot/occasions-desktop-dark.png drone-light-shows/screenshots/occasions-desktop.png
+          cp shot/occasions-mobile-dark.png drone-light-shows/screenshots/occasions-mobile.png
+          cp shot/occasions-desktop-light.png drone-light-shows/screenshots/occasions-desktop-light.png
+          cp shot/occasions-mobile-light.png drone-light-shows/screenshots/occasions-mobile-light.png
           python3 - <<'EOF'
           import json, datetime, os
           manifest = {
@@ -149,7 +150,7 @@ jobs:
               "occasions-mobile-light": {"file": "occasions-mobile-light.png", "viewport": "390x844", "deviceScaleFactor": 2, "theme": "light"}
             }
           }
-          with open("screenshots/manifest.json", "w") as f:
+          with open("drone-light-shows/screenshots/manifest.json", "w") as f:
             json.dump(manifest, f, indent=2)
             f.write("\n")
           EOF
@@ -159,7 +160,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add screenshots/
+          git add drone-light-shows/screenshots/
           if git diff --cached --quiet; then
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             echo "No screenshot changes — nothing to commit."

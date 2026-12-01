@@ -241,22 +241,14 @@ async function main() {
         failures.push(`button label for ${shape}: expected ${count} in "${labels}"`);
       }
     }
-    // The "View in 3D" button saves the formation on screen for the
-    // preview page (window.open is stubbed so no tab opens). The word
-    // flow ran just before this, so set the hearts back first — the
-    // button must save whatever formation is showing.
-    const view3d = await evaluate(`(function () {
-      var opened = null;
-      window.open = function (url) { opened = url; return null; };
-      document.querySelector('[data-shape="heart"]').click();
-      document.getElementById('view3dBtn').click();
-      var parsed = null;
-      try { parsed = JSON.parse(localStorage.getItem('wwPreview3D')); } catch (e) { /* not JSON */ }
-      return JSON.stringify({ btn: !!document.getElementById('view3dBtn'), opened: opened, name: parsed && parsed.design && parsed.design.name, points: parsed && parsed.design && parsed.design.points && parsed.design.points.length, shape: parsed && parsed.design && parsed.design.shape, spacing: parsed && parsed.options && parsed.options.spacing, altitude: parsed && parsed.options && parsed.options.altitude });
-    })()`);
+    // The "View in 3D" button is held back: the 3D preview is not
+    // deployed from this repo, so the public page must not offer it.
+    // (The workbench keeps its own preview button — that is tested in
+    // workbench-smoke.mjs, against the workbench page.)
+    const view3d = await evaluate(`JSON.stringify({ btn: !!document.getElementById('view3dBtn') })`);
     const view3dObj = JSON.parse(view3d);
-    if (!(view3dObj.btn === true && view3dObj.opened === 'preview-3d.html' && view3dObj.name === 'Interlocking hearts' && view3dObj.points === 80 && view3dObj.shape === 'heart' && view3dObj.spacing === 3 && view3dObj.altitude === 40)) {
-      failures.push(`View in 3D button: expected it to save the hearts (80 pts, shape heart, 3m, 40m) and open preview-3d.html, got ${view3d}`);
+    if (view3dObj.btn !== false) {
+      failures.push('View in 3D button: the public page must not have a #view3dBtn (3D preview is held back)');
     }
     const errors = await evaluate('window.__errors');
     if (errors.length) failures.push(`page JS errors: ${errors.join(' | ')}`);
@@ -291,7 +283,7 @@ async function main() {
     for (const f of failures) console.error(`  - ${f}`);
     process.exit(1);
   }
-  console.log('Smoke test passed: 5 formations + 3 words + multi-slide + example pill + reset + re-click + button labels + no JS errors.');
+  console.log('Smoke test passed: 5 formations + 3 words + multi-slide + example pill + reset + re-click + button labels + no 3D button + no JS errors.');
 }
 
 main().catch((err) => { console.error(err.message); process.exit(1); });

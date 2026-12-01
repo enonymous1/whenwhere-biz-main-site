@@ -202,7 +202,11 @@ jobs:
           # The only workbench/ reference allowed is the shared skyc.js
           # library, which the studio's compliance line needs.
           assert html.count('workbench/') == 1, f"unexpected workbench/ references: {html.count('workbench/')}"
-          assert '<script src="js/workbench/skyc.js">' in html, 'staged drone page lost js/workbench/skyc.js'
+          # Prefix match, not the full tag: the cache-bust step stamps the
+          # src with ?v=<sha> before staging, so the closing quote does
+          # not follow the .js directly in the staged file — an exact
+          # match fails the build on every deploy (caught 2026-12-01).
+          assert '<script src="js/workbench/skyc.js' in html, 'staged drone page lost js/workbench/skyc.js'
           print('gate ok: workbench + preview absent, skyc.js present')
           EOF
 

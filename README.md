@@ -82,7 +82,7 @@ folder over HTTP first so the photos and fonts load.
 
 ![Drone light shows — the live canvas sky, here showing the wedding rings](docs/screenshots/drones.png)
 
-![Calendar — the month grid, here on the labelled sample dates](docs/screenshots/calendar.png)
+![Calendar — the month grid, here on the live availability data](docs/screenshots/calendar.png)
 
 ## Preview
 

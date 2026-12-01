@@ -21,8 +21,8 @@ this repo (see [Deployment](#deployment)). The project URL
   site's existing photos.
 - **Drone light shows** — a featured lane with a live canvas sky that
   cycles hearts → rings → starburst, linking out to
-  `whenwhere.biz/drone-light-shows/` — a redirect stub in this repo
-  that sends visitors to the drone page's own home.
+  `whenwhere.biz/drone-light-shows/` — the real drone page, in this
+  repo under `drone-light-shows/` (see below).
 - **About** — About Us, Our Story, and Meet The Team. The team cards
   are placeholders until real names and photos are added.
 - **Calendar — Option A, Sheets-driven** — a month grid in the site's

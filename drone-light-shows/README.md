@@ -477,7 +477,7 @@ new URL as `INQUIRY_ENDPOINT` in `js/config.js` and push.
 
 - **No business inbox is set up yet**, so the page lists no email address:
   the brand and footer link to the main site
-  (`https://enonymous1.github.io/whenwhere-biz-main-site/`), and
+  (`https://whenwhere.biz/`), and
   inquiries arrive through the connected Apps Script backend below. If a real
   business inbox is added later, that is when a contact email belongs
   here.

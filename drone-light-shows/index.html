@@ -23,9 +23,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+    <style>
+.veil{position:fixed;inset:0;background:#060a1a;z-index:9999;opacity:1;pointer-events:none;transition:opacity .5s ease}
+.veil.veil-hide{opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+@keyframes veil-fallback{to{opacity:0;visibility:hidden}}
+.veil{animation:veil-fallback .5s ease 3s forwards} /* backstop: hides the veil even if no script runs */
+    </style>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+<div class="veil" id="veil" aria-hidden="true"></div>
+<noscript><style>.veil{display:none}</style></noscript>
     <nav aria-label="Page">
       <div class="nav-in">
         <a class="brand" href="https://whenwhere.biz/">When<em>&amp;Where</em><small>Drone Light Shows</small></a>

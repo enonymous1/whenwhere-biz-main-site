@@ -1138,12 +1138,60 @@ function parseCSV(text) {
             var maxD = new Date(now.getFullYear(), now.getMonth() + RANGE_MONTHS - 1, 1);
             MAX = { y: maxD.getFullYear(), m: maxD.getMonth() };
             cur = { y: MIN.y, m: MIN.m };
-            var when = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + " at " + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-            setStatus("<strong>Live from your Google Sheet</strong> · updated " + when + " · Only Date, Status and Note are shown — no client details.", true);
+            /* No success note: the calendar just appears once the live
+               dates land. (The loading line above and the sample-dates
+               error line stay.) */
+            statusEl.style.display = 'none';
             render();
         }).catch(function () {
             sampleStatus("Your Sheet couldn&rsquo;t be loaded just now, so sample dates are shown instead — check the published link in the site config.");
             render();
+        });
+    }
+})();
+/* Page veil: covers the blank interval while the page loads, then fades
+   out once the fonts are in (2.5 s absolute cap, so it can never stick).
+   The veil itself is in index.html; the CSS there also carries a 3 s
+   fallback animation, so the veil hides even if this script never runs. */
+(function () {
+    var veil = document.getElementById('veil');
+    if (!veil)
+        return;
+    var done = false;
+    function hide() { if (done)
+        return; done = true; veil.classList.add('veil-hide'); }
+    if (document.fonts && document.fonts.ready) {
+        Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1500); })]).then(hide);
+    }
+    else {
+        setTimeout(hide, 600);
+    }
+    setTimeout(hide, 2500);
+    /* Back/forward restores from bfcache with the veil as it was left (visible
+       after a veil-out navigation) — hide it again on restore. */
+    window.addEventListener('pageshow', hide);
+})();
+/* Veil-out navigation: a plain left-click on a main-site link fades the
+   veil in first, so the hop reads as one continuous fade instead of a
+   white blink. New-tab / modified clicks navigate normally. */
+(function () {
+    var veil = document.getElementById('veil');
+    if (!veil)
+        return;
+    var links = document.querySelectorAll('a[href="https://whenwhere.biz/"]');
+    for (var i = 0; i < links.length; i++) {
+        links[i].addEventListener('click', function (e) {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                return;
+            e.preventDefault();
+            var href = this.getAttribute('href');
+            veil.style.animation = 'none'; /* cancel the CSS fallback so it cannot pin the veil invisible */
+            veil.classList.remove('veil-hide');
+            setTimeout(function () { window.location.href = href; }, 300);
+            /* Safety: if the navigation somehow doesn't leave the page, don't
+               leave the veil stuck up — fade it back out. (Fires only if this
+               document survives; a successful navigation destroys the timer.) */
+            setTimeout(function () { veil.classList.add('veil-hide'); }, 2000);
         });
     }
 })();

@@ -17,8 +17,10 @@
 # be re-run on its own.
 #
 # The build job only uploads the public site files (index.html,
-# content.json, favicon.png, assets/, screenshots/) — docs/ (setup
-# guides, Code.gs) is not served.
+# content.json, favicon.png, assets/, screenshots/, CNAME) — docs/ (setup
+# guides, Code.gs) is not served. CNAME must be staged: it is what
+# tells GitHub Pages that whenwhere.biz belongs to this repo. Without
+# it in the artifact, the domain stays on the coming-soon repo.
 # The validate job gates every deploy on the page's scripts parsing and
 # the data file being valid JSON.
 name: Deploy to GitHub Pages
@@ -61,6 +63,9 @@ jobs:
           # The inquiry endpoint must appear exactly twice: config + form action.
           url = 'https://script.google.com/macros/s/AKfycbym4Zgbh9zSy3O08qq5ItEmrrDMUQieOEJFRMxhKAmiWX_KMV1OzDmQi5UnL_t44iZxoA/exec'
           assert html.count(url) == 2, f'endpoint occurrences: {html.count(url)}'
+          # The custom domain claim: CNAME must exist and name whenwhere.biz,
+          # or the domain stays on the coming-soon repo after this deploy.
+          assert pathlib.Path('CNAME').read_text().strip() == 'whenwhere.biz', 'CNAME must contain whenwhere.biz'
           print(f'validate ok: {len(scripts)} scripts, content.json parses, endpoint x2')
           EOF
 
@@ -77,7 +82,7 @@ jobs:
       - name: Stage public site files
         run: |
           mkdir -p site/assets site/screenshots
-          cp index.html content.json favicon.png site/
+          cp index.html content.json favicon.png CNAME site/
           cp -r assets/. site/assets/
           cp -r screenshots/. site/screenshots/
 

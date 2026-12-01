@@ -4,8 +4,9 @@ The main site for When&Where.biz: weddings & events plus drone light
 shows, for Charlottesville and Central Virginia. It is the page the
 drone light shows page links home to.
 
-**Live:** <https://enonymous1.github.io/whenwhere-biz-main-site/>
-— GitHub Pages, deployed from this repo (see [Deployment](#deployment)).
+**Live:** <https://whenwhere.biz/> — GitHub Pages, deployed from
+this repo (see [Deployment](#deployment)). The project URL
+<https://enonymous1.github.io/whenwhere-biz-main-site/> still works.
 
 ## What is on the page
 
@@ -21,8 +22,8 @@ drone light shows page links home to.
 - **Drone light shows** — a featured lane with a live canvas sky that
   cycles hearts → rings → starburst, linking out to
   <https://enonymous1.github.io/whenwhere-drone-light-shows/> (the
-  drone page's own home; it moves to whenwhere.biz/drone-light-shows/
-  when the full site does).
+  drone page's own home; it stays there — `whenwhere.biz/drone-light-shows/`
+  would need a redirect stub in this repo, a separate step if wanted).
 - **About** — About Us, Our Story, and Meet The Team. The team cards
   are placeholders until real names and photos are added.
 - **Calendar — Option A, Sheets-driven** — a month grid in the site's
@@ -173,8 +174,7 @@ git, and no backend server needed. The workflow
    Actions** → Save. (Not "Deploy from a branch".)
 4. Push to `main`. Watch the run under the repo's **Actions** tab;
    it takes ~1–2 minutes. The live URL is
-   `https://enonymous1.github.io/whenwhere-biz-main-site/` — that is
-   the link to share for the demo.
+   `https://whenwhere.biz/` — that is the link to share.
 
 **Updating the page:** small copy changes can be edited directly in
 `index.html` and pushed. Bigger changes (new sections, theme work)
@@ -185,8 +185,10 @@ Sheet. Note: the Sunset Peach theme and theme picker were removed
 from this repo on 2026-11-17; if the page is ever re-exported from
 the build, that removal has to be re-applied to the export.
 
-When the full site is ready, this page is the one that moves to
-`whenwhere.biz` itself — the drone page already links home to it.
+This page serves at `whenwhere.biz` itself (since 2026-12-01 — the
+`CNAME` moved here from the coming-soon repo; the DNS did not
+change). The drone page links home to the main site's project URL,
+which still works.
 
 ## Project structure
 

@@ -21,9 +21,8 @@ this repo (see [Deployment](#deployment)). The project URL
   site's existing photos.
 - **Drone light shows** — a featured lane with a live canvas sky that
   cycles hearts → rings → starburst, linking out to
-  <https://enonymous1.github.io/whenwhere-drone-light-shows/> (the
-  drone page's own home; it stays there — `whenwhere.biz/drone-light-shows/`
-  would need a redirect stub in this repo, a separate step if wanted).
+  `whenwhere.biz/drone-light-shows/` — a redirect stub in this repo
+  that sends visitors to the drone page's own home.
 - **About** — About Us, Our Story, and Meet The Team. The team cards
   are placeholders until real names and photos are added.
 - **Calendar — Option A, Sheets-driven** — a month grid in the site's
@@ -211,6 +210,9 @@ whenwhere-biz-main-site/
 │       └── Code.gs                  # Apps Script doPost for the private Sheet
 ├── index.html                  # the page (content tagged data-content / data-content-img)
 ├── content.json                # the page content, local fallback for the Sheet
+├── CNAME                       # whenwhere.biz — the custom domain claim
+├── drone-light-shows/
+│   └── index.html              # redirect stub → the drone page's own home
 ├── assets/                     # photos (hero, barn, ceremony, dancing, drone-hearts)
 ├── README.md
 └── LICENSE                     # © 2026 When&Where.biz, all rights reserved

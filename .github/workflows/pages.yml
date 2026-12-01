@@ -17,10 +17,13 @@
 # be re-run on its own.
 #
 # The build job only uploads the public site files (index.html,
-# content.json, favicon.png, assets/, screenshots/, CNAME) — docs/ (setup
-# guides, Code.gs) is not served. CNAME must be staged: it is what
-# tells GitHub Pages that whenwhere.biz belongs to this repo. Without
-# it in the artifact, the domain stays on the coming-soon repo.
+# content.json, favicon.png, assets/, screenshots/, CNAME,
+# drone-light-shows/) — docs/ (setup guides, Code.gs) is not served.
+# CNAME must be staged: it is what tells GitHub Pages that
+# whenwhere.biz belongs to this repo. Without it in the artifact, the
+# domain stays on the coming-soon repo. drone-light-shows/ must be
+# staged too: it is the redirect stub that makes
+# whenwhere.biz/drone-light-shows/ work.
 # The validate job gates every deploy on the page's scripts parsing and
 # the data file being valid JSON.
 name: Deploy to GitHub Pages
@@ -66,6 +69,11 @@ jobs:
           # The custom domain claim: CNAME must exist and name whenwhere.biz,
           # or the domain stays on the coming-soon repo after this deploy.
           assert pathlib.Path('CNAME').read_text().strip() == 'whenwhere.biz', 'CNAME must contain whenwhere.biz'
+          # The drone redirect stub must exist and point at the drone site,
+          # or whenwhere.biz/drone-light-shows/ 404s after this deploy.
+          stub = pathlib.Path('drone-light-shows/index.html')
+          assert stub.exists(), 'drone-light-shows/index.html missing'
+          assert 'https://enonymous1.github.io/whenwhere-drone-light-shows/' in stub.read_text(), 'stub must redirect to the drone site'
           print(f'validate ok: {len(scripts)} scripts, content.json parses, endpoint x2')
           EOF
 
@@ -81,10 +89,11 @@ jobs:
 
       - name: Stage public site files
         run: |
-          mkdir -p site/assets site/screenshots
+          mkdir -p site/assets site/screenshots site/drone-light-shows
           cp index.html content.json favicon.png CNAME site/
           cp -r assets/. site/assets/
           cp -r screenshots/. site/screenshots/
+          cp drone-light-shows/index.html site/drone-light-shows/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

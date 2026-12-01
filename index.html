@@ -310,6 +310,19 @@
         .gallery figure.wide{grid-column:span 2}
         .team{grid-template-columns:1fr 1fr}
       }
+      /* ---------- nav collapse ---------- */
+      /* Below 1300px the full nav becomes the hamburger menu: it only fits on one row above ~1270px (measured: fits at 1280, wraps at 1260), and the 621-1100 full-width links row is a double row too — so whenever the nav would take two rows, it collapses instead. */
+      @media (max-width: 1300px){
+        .nav-in{flex-wrap:wrap}
+        .nav-cta{margin-left:auto}
+        .btn.drone{display:none} /* the drone link lives in the hamburger menu instead */
+        .nav-toggle{display:inline-flex}
+        .nav-links{display:none}
+        .nav-links.open{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:6px 0 2px;order:3;width:100%;margin-left:0}
+        .nav-links.open a{padding:12px 4px;border-top:1px solid #33407a}
+        .nav-links.open a:first-child{border-top:0}
+        .nav-links.open a.nav-drone{display:block}
+      }
       @media (max-width: 620px){
         section{padding:52px 0}
         .cards,.steps,.frow,.gallery,.team{grid-template-columns:1fr}
@@ -323,13 +336,6 @@
         .nav-links{gap:2px;flex-wrap:wrap}
         .nav-links a{padding:7px 8px;font-size:.88rem}
         .nav-cta{padding:8px 13px;font-size:.85rem;white-space:nowrap}
-        .btn.drone{display:none} /* mobile: the drone link lives in the hamburger menu instead */
-        .nav-toggle{display:inline-flex}
-        .nav-links{display:none}
-        .nav-links.open{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:6px 0 2px}
-        .nav-links.open a{padding:12px 4px;border-top:1px solid #33407a}
-        .nav-links.open a:first-child{border-top:0}
-        .nav-links.open a.nav-drone{display:block}
         form.inquiry{padding:20px}
       }
       @media (prefers-reduced-motion: reduce){

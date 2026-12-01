@@ -1,0 +1,41 @@
+{
+  // The page scripts are TypeScript, under src/ (config.ts +
+  // geometry.ts + studio.ts + workbench/workbench.ts +
+  // workbench/skyc.ts + workbench/venue-map.ts + preview-3d.ts, with
+  // the shared types in types.ts). tsc emits the .js files the pages
+  // load into js/ (outDir "js" with rootDir "src", so
+  // src/config.ts -> js/config.js and src/workbench/skyc.ts ->
+  // js/workbench/skyc.js), and the emitted .js are COMMITTED — a gitignored
+  // .js would not reach the Pages artifact, so the deployed site
+  // would have no scripts. `npm run build` runs this;
+  // `npm run typecheck` checks without emitting.
+  //
+  // Deliberately NOT strict: strictNullChecks would flag every
+  // getElementById(...).value in the DOM wiring, and the value here is
+  // catching shape mistakes in the geometry + config, not proving every
+  // element exists. Unannotated parameters stay implicit any; annotated
+  // functions are checked.
+  //
+  // The classic scripts (no import/export) share one global scope —
+  // the same way the browser loads them — and the types in types.ts
+  // are global for the same reason (an export in types.ts would make
+  // it a module and hide them). preview-3d.ts is the one module: it
+  // imports Three.js, so it needs "module": "ESNext" (the classic
+  // scripts emit as plain scripts either way, since they have no
+  // import/export). The Three.js import is declared as any in
+  // src/vendor/three/three.module.min.d.ts — that file sits at
+  // src/vendor/three/ so the src/ import resolves to it, while the
+  // emitted preview-3d.js in js/ resolves the same
+  // '../vendor/three/three.module.min.js' specifier to vendor/three/.
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "lib": ["ES2020", "DOM"],
+    "strict": false,
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": "src",
+    "outDir": "js"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,56 @@
+{
+  "source": "live",
+  "commit": "ef10243",
+  "taken": "2026-12-01",
+  "theme": "light,dark",
+  "shots": {
+    "desktop": {
+      "file": "desktop.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "dark"
+    },
+    "mobile": {
+      "file": "mobile.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "dark"
+    },
+    "desktop-light": {
+      "file": "desktop-light.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "light"
+    },
+    "mobile-light": {
+      "file": "mobile-light.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "light"
+    },
+    "occasions-desktop": {
+      "file": "occasions-desktop.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "dark"
+    },
+    "occasions-mobile": {
+      "file": "occasions-mobile.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "dark"
+    },
+    "occasions-desktop-light": {
+      "file": "occasions-desktop-light.png",
+      "viewport": "1440x900",
+      "deviceScaleFactor": 1,
+      "theme": "light"
+    },
+    "occasions-mobile-light": {
+      "file": "occasions-mobile-light.png",
+      "viewport": "390x844",
+      "deviceScaleFactor": 2,
+      "theme": "light"
+    }
+  }
+}

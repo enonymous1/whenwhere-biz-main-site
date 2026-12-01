@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<meta name="robots" content="noindex" />
+<title>Formation Workbench — When&amp;Where</title>
+<meta name="description" content="The When&Where Formation Workbench — design a drone light show with a customer before it is built. Unlisted: this page is not linked from the site." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
+</head>
+<body>
+<header class="wb-head">
+  <div class="wb-head-in">
+    <a class="wb-brand" href="../index.html">When<em>&amp;</em>Where<em>.biz</em></a>
+    <span class="wb-title">Formation Workbench</span>
+    <span class="wb-note">Unlisted — for customer meetings</span>
+    <a class="wb-back" href="../index.html">← Back to the drone site</a>
+  </div>
+</header>
+<main class="wb-main">
+  <section class="wb-top" aria-label="Design the show">
+    <h1>Design the show</h1>
+    <p class="wb-lede">Pick a formation, try your words, tune it with the
+    customer — then copy the design to carry into the inquiry.</p>
+  </section>
+  <section class="wb-stage" aria-label="Sky preview">
+    <div class="stage">
+      <canvas id="sky" width="900" height="732"></canvas>
+      <p class="caption"><span id="shapeName">Interlocking hearts</span> · <span id="droneCount">80 drones — fits our 100-drone opening fleet</span></p>
+    </div>
+    <p class="wb-stage-note">A preview at the real fleet size — the drones
+    you see are the drones that fly. A larger show needs extra lead
+    time to secure additional units.</p>
+  </section>
+  <div class="wb-grid">
+    <section class="wb-controls" aria-label="Design controls">
+      <h2>Formation</h2>
+      <div class="shape-row" role="group" aria-label="Formations">
+        <label class="visually-hidden" for="shapeSelect">Formation</label>
+        <select id="shapeSelect" aria-label="Formation"></select>
+      </div>
+      <h2>Your words</h2>
+      <div class="custom-word">
+        <label class="visually-hidden" for="customWord">Your words in the sky</label>
+        <input id="customWord" type="text" maxlength="40" value="LOVE" autocomplete="off" />
+        <button type="button" id="wordResetBtn" class="word-reset" title="Reset to LOVE">↺</button>
+      </div>
+      <p class="hint">Use + to split your message into separate moments — “happy + new year” shows Happy, then New Year.</p>
+      <p class="word-example"><span>Try it:</span> <button type="button" id="exampleWordBtn" class="example-pill" data-word="happy + new year">happy + new year</button> <button type="button" id="exampleWordBtnXmas" class="example-pill" data-word="merry christmas">merry christmas</button> <button type="button" id="exampleWordBtnMarried" class="example-pill" data-word="just married">just married</button> <button type="button" id="exampleWordBtnBirthday" class="example-pill" data-word="happy birthday">happy birthday</button></p>
+
+      <div id="wordStyleBlock" hidden>
+      <h2>Word style</h2>
+      <p class="hint">Applies to your words only — the shapes are fixed.</p>
+      <div class="field">
+        <label for="fontSelect">Font</label>
+        <select id="fontSelect"></select>
+      </div>
+      <div class="field">
+        <label for="sizeRange">Type size <output id="sizeVal">190px</output></label>
+        <input id="sizeRange" type="range" min="60" max="190" step="5" value="190" />
+      </div>
+      <div class="field">
+        <label for="perGlyphRange">Drones per letter <output id="perGlyphVal">25</output></label>
+        <input id="perGlyphRange" type="range" min="5" max="40" step="1" value="25" />
+      </div>
+      <p id="wordGlyphCounts" class="word-counts" aria-live="polite"></p>
+      <div class="field">
+        <label for="minGapRange">Minimum gap between drones <output id="minGapVal">10.5px</output></label>
+        <input id="minGapRange" type="range" min="5" max="20" step="0.5" value="10.5" />
+      </div>
+      <div class="field">
+        <label for="sampleStep">Sampling step</label>
+        <select id="sampleStep">
+          <option value="2" selected>2px — finer (default)</option>
+          <option value="4">4px — coarser</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="thresholdRange">Raster threshold <output id="thresholdVal">110</output></label>
+        <input id="thresholdRange" type="range" min="80" max="160" step="5" value="110" />
+      </div>
+      </div>
+
+      <div id="timingBlock" hidden>
+      <h2>Timing</h2>
+      <div class="field">
+        <label for="slideMsRange">Seconds per moment <output id="slideMsVal">4s</output></label>
+        <input id="slideMsRange" type="range" min="2" max="8" step="1" value="4" />
+      </div>
+      </div>
+
+      <h2>Palette</h2>
+      <div class="field">
+        <label for="paletteSelect">Colours</label>
+        <select id="paletteSelect">
+          <option value="default" selected>Formation default</option>
+          <option value="heart">Hearts — pinks</option>
+          <option value="rings">Rings — golds</option>
+          <option value="glass">Glass — blues</option>
+          <option value="star">Starburst — mixed</option>
+          <option value="word">Words — gold &amp; white</option>
+          <option value="finale">Finale — mixed</option>
+        </select>
+      </div>
+
+      <h2>Use this design</h2>
+      <button type="button" id="useDesignBtn" class="btn">Copy this design</button>
+      <p class="hint" id="copyNote">Copies a plain-text summary — paste it into
+      the inquiry or a follow-up email.</p>
+      <pre id="designSummary" class="design-summary" aria-live="polite"></pre>
+    </section>
+
+
+    <section class="wb-export" aria-label="Exports">
+      <h2>Exports</h2>
+      <p class="hint">Downloads the formation on screen in the format
+      you need. <b>.skyc</b> is the Skybrush show file — a takeoff from
+      a ground grid, the held shape, and a landing back to the grid —
+      ready to load in Skybrush Viewer or Live. <b>CSV (.zip)</b> is one
+      file per drone (Time, x, y, z, R, G, B, every second), the
+      universal exchange format almost every tool can import.
+      <b>Google Earth (.kmz)</b> draws each drone's flight path on real
+      terrain at the venue, for clearance and sightline checks — it
+      needs the venue's latitude and longitude below. The drones are
+      spaced by the setting below (the picture's width follows from
+      it); the takeoff grid has its own spacing, below, so the ground
+      crew is not forced to match the picture's spread. The shape is
+      centred on the altitude.</p>
+      <div class="field">
+        <label for="spacingRange"><span class="tip" tabindex="0" data-tip="Distance between neighbouring drones in the air. A wider spacing makes the whole picture larger.">Drone spacing</span> <output id="spacingVal">3m</output></label>
+        <input id="spacingRange" type="range" min="1" max="5" step="0.5" value="3" />
+      </div>
+      <div class="field">
+        <label for="takeoffSpacingRange"><span class="tip" tabindex="0" data-tip="Spacing between drones on the takeoff grid, on the ground. Independent of the in-air spacing — tighten it to shrink the takeoff zone without changing the picture. Minimum 0.5m keeps the grid clear of Skybrush Live's 0.4m outdoor takeoff check.">Takeoff spacing</span> <output id="takeoffSpacingVal">3m</output></label>
+        <input id="takeoffSpacingRange" type="range" min="0.5" max="5" step="0.5" value="3" />
+      </div>
+      <div class="field">
+        <label for="altitudeRange"><span class="tip" tabindex="0" data-tip="Height of the picture's centre above the ground. The shape is centred on this height, so the top reaches about half the picture's height above it and the bottom about half below. The stats line below shows the actual lowest and highest drone for this shape. Keep the highest drone under 120m — that's the US ceiling for drone flight.">Show altitude</span> <output id="altitudeVal">40m</output></label>
+        <input id="altitudeRange" type="range" min="20" max="100" step="5" value="40" />
+      </div>
+      <div class="field">
+        <label for="pitchRange"><span class="tip" tabindex="0" data-tip="Tilt the picture toward the audience — the top leans forward, so the picture faces viewers standing on the ground below it. The top also sits lower: a 70m picture at 30° stands about 61m tall. 0° is upright, 45° is the most it leans.">Tilt toward the audience</span> <output id="pitchVal">0°</output></label>
+        <input id="pitchRange" type="range" min="0" max="45" step="5" value="0" />
+      </div>
+      <div class="field">
+        <label for="holdRange"><span class="tip" tabindex="0" data-tip="How long the finished shape is held in the air, in seconds. The full show is 30s up, this hold, then 30s down.">Hold time</span> <output id="holdVal">30s</output></label>
+        <input id="holdRange" type="range" min="10" max="120" step="5" value="30" />
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="lightPulseCheck" /> <span class="tip" tabindex="0" data-tip="Breathe the show lights between 40% and full brightness while the shape is held — on any formation, not just the Starburst. The Starburst's grow/shrink is separate and always on, so a star can both grow and breathe.">Pulse the lights</span></label>
+      </div>
+      <div class="field">
+        <label for="lightPulsePeriodRange"><span class="tip" tabindex="0" data-tip="How fast the lights breathe — one full bright-to-dim-to-bright cycle. 2s is a quick shimmer, 10s is a slow swell.">Pulse period</span> <output id="lightPulsePeriodVal">4s</output></label>
+        <input id="lightPulsePeriodRange" type="range" min="3" max="10" step="1" value="4" disabled />
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="rotate360Check" /> <span class="tip" tabindex="0" data-tip="Turn the whole formation one full revolution around the vertical axis while it is held — the audience sees the front, then the edge, then the back, then the front again, while the show stays in one place. The picture stays upright the whole time, so it works on any formation, hearts and words included. It stacks with the Starburst's grow/shrink, the Grand finale's own spin and the light pulse.">Rotate 360° during the hold</span></label>
+      </div>
+      <div class="field">
+        <label for="venueLat"><span class="tip" tabindex="0" data-tip="The venue's home position, in decimal degrees — where the takeoff grid sits. Google Earth needs it to place the flight paths on real terrain. Saved in this browser, so you only type it once per venue.">Venue latitude</span></label>
+        <input id="venueLat" type="number" min="-90" max="90" step="0.000001" placeholder="e.g. 38.123456" />
+      </div>
+      <div class="field">
+        <label for="venueLon"><span class="tip" tabindex="0" data-tip="The venue's home position, in decimal degrees (negative is west). Google Earth needs it to place the flight paths on real terrain. Saved in this browser, so you only type it once per venue.">Venue longitude</span></label>
+        <input id="venueLon" type="number" min="-180" max="180" step="0.000001" placeholder="e.g. -77.123456" />
+      </div>
+      <div class="field">
+        <label for="venueOrient"><span class="tip" tabindex="0" data-tip="Which way the show's front faces, in degrees clockwise from North. 0 means the picture's front faces North; 90 means it faces East. The .skyc uses the same convention.">Orientation (° from North)</span> <output id="venueOrientVal">0°</output></label>
+        <input id="venueOrient" type="range" min="0" max="359" step="1" value="0" />
+      </div>
+      <div class="field">
+        <label for="venueAddress"><span class="tip" tabindex="0" data-tip="The venue's street address, town, or name — used to find it on the map. It is not stored; only the latitude and longitude you pick are saved.">Venue address</span></label>
+        <div class="venue-address-row">
+          <input id="venueAddress" type="text" placeholder="e.g. 123 Main St, Fredericksburg, VA" autocomplete="off" />
+          <button type="button" id="venueMapBtn" class="btn">Find on map</button>
+        </div>
+      </div>
+      <p class="hint" id="exportStats" aria-live="polite"></p>
+      <button type="button" id="exportSkycBtn" class="btn">Export .skyc</button>
+      <button type="button" id="exportCsvBtn" class="btn">Export CSV (.zip)</button>
+      <button type="button" id="exportKmzBtn" class="btn">Export Google Earth (.kmz)</button>
+      <button type="button" id="preview3dBtn" class="btn">Preview in 3D</button>
+      <p class="hint" id="exportNote">The drones take off from a ground
+      grid (its own spacing — see Takeoff spacing above), fly straight
+      up to the held shape, then land back on the grid. Takeoff and
+      landing are 30s each, straight lines — run Skybrush Live's show
+      adaptation for a layered takeoff on a real flight.</p>
+    </section>
+  </div>
+</main>
+<footer class="wb-foot">
+  <p>When&amp;Where.biz — Formation Workbench. Designs preview the
+  100-drone opening fleet. <a href="../index.html">Back to the drone
+  light shows page</a>.</p>
+</footer>
+<div class="venue-modal" id="venueModal" hidden role="dialog" aria-modal="true" aria-labelledby="venueModalTitle">
+  <div class="venue-modal-box">
+    <div class="venue-modal-head">
+      <h3 id="venueModalTitle">Pick the venue on the map</h3>
+      <button type="button" id="venueModalClose" class="venue-modal-close" aria-label="Close the map">×</button>
+    </div>
+    <p class="hint" id="venueAddressNote">Search an address, pick a demo location, or click the map (or drag the pin) to place the takeoff grid exactly.</p>
+    <div class="venue-demo-row">
+      <label for="venueDemoSite">Demo locations — Charlottesville</label>
+      <select id="venueDemoSite">
+        <option value="">Pick a demo location…</option>
+        <option value="38.098066,-78.551238">Foxfield Race Course — wide open turf (best for 100–200 drones)</option>
+        <option value="38.042465,-78.450159">Darden Towe Park — rectangular athletic fields</option>
+        <option value="38.051924,-78.452977">Pen Park — golf-course turf, houses nearby</option>
+        <option value="38.045373,-78.474949">McIntire Park — city-park field (backdrop only)</option>
+        <option value="38.011026,-78.516776">Azalea Park — small and tight, I-64 nearby</option>
+      </select>
+    </div>
+    <div id="venueMap" class="venue-map" aria-label="Map to pick the venue"></div>
+    <p class="venue-modal-coords" id="venueMapCoords" aria-live="polite"></p>
+    <div class="venue-modal-actions">
+      <button type="button" id="venueMapUse" class="btn">Use this location</button>
+      <button type="button" id="venueMapCancel" class="btn line-btn">Cancel</button>
+    </div>
+    <p class="hint">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Address search by <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim</a>.</p>
+  </div>
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/rules.js"></script>
+<script src="../js/geometry.js"></script>
+<script src="../js/workbench/skyc.js"></script>
+<script src="../js/workbench/workbench.js"></script>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="../js/workbench/venue-map.js"></script>
+</body>
+</html>

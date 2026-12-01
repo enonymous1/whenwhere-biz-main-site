@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Preview — When&Where Drone Light Shows</title>
+  <meta name="description" content="A 3D preview of a When&Where drone light show — the formation as glowing drones in a night sky, with a timeline you can scrub." />
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .preview-wrap{max-width:1200px;margin:0 auto;padding:24px 20px 48px}
+    .preview-back{margin:0 0 16px}
+    .preview-back a{color:var(--gold);text-decoration:none;font-weight:600}
+    .preview-back a:hover{text-decoration:underline}
+    .preview-wrap h1{font-size:1.6rem;margin:0 0 4px}
+    .preview-wrap .sub{color:var(--muted);margin:0 0 16px}
+    .preview-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+    .preview-card>:first-child{margin-top:0}
+    .preview-card #scene{border:none}
+    #scene{position:relative;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05070f}
+    #scene canvas{display:block;width:100%;height:100%;touch-action:none}
+    .transport{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
+    /* The Play/Pause button keeps one width in both states — "Pause"
+       measures 99px and "Play" 85px in Jost 600 16px, and the 14px
+       difference used to shove the timeline sideways on every toggle.
+       min-width (not width) so a wider fallback font grows it instead
+       of clipping the label. */
+    .transport #playBtn{min-width:104px}
+    .timeline{position:relative;flex:1;min-width:220px;cursor:pointer;border-radius:8px}
+    .timeline:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
+    .timeline-ruler{position:relative;height:15px;font-size:10px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+    .timeline-ruler .tl-tick{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+    .timeline-ruler .tl-tick:first-child{transform:none}
+    .timeline-ruler .tl-tick:last-child{transform:translateX(-100%)}
+    .timeline-ruler .tl-minor{position:absolute;top:11px;width:1px;height:4px;background:var(--line)}
+    .timeline-track{position:relative;height:20px;border-radius:6px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+    .timeline-band{position:absolute;top:0;bottom:0}
+    .timeline-band-hold{background:rgba(255,201,77,.16)}
+    .timeline-band-takeoff,.timeline-band-landing{background:rgba(255,255,255,.05)}
+    .timeline-band-transit{background:rgba(0,0,0,.45)}
+    .timeline-band-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-bright);white-space:nowrap;overflow:hidden;max-width:100%}
+    .timeline-snap{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold-bright);opacity:.85}
+    .timeline-playhead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;z-index:2;pointer-events:none}
+    .timeline-playhead::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid #fff}
+    .transport .time{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .transport .views{display:flex;gap:8px}
+    .transport .views button{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem;padding:8px 14px;border-radius:999px;cursor:pointer}
+    .transport .views button:hover{border-color:var(--gold-bright)}
+    .transport .views button[aria-pressed="true"]{background:var(--gold-bright);color:#191203;border-color:var(--gold-bright)}
+    .slider-row{display:flex;align-items:center;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
+    .slider-row[hidden]{display:none}
+    .slider-row input[type="range"]{flex:1;min-width:160px;accent-color:var(--gold-bright)}
+    .slider-row select{flex:1;min-width:160px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+    .slider-row select:hover{border-color:var(--gold-bright)}
+    .slider-row select:focus-visible{outline:2px solid var(--gold-bright);outline-offset:1px}
+    .slider-row input[type="text"]{flex:1;min-width:160px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
+    .slider-row input[type="text"]:focus-visible{outline:2px solid var(--gold-bright);outline-offset:1px}
+    .slider-row .word-btn{border:1px solid var(--gold-bright);background:var(--gold-bright);color:#191203;font:inherit;font-size:.9rem;font-weight:600;padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+    .slider-row .word-btn:hover{border-color:var(--gold)}
+    .slider-row .slider-value{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .preview-warning{color:#ff8f8f;font-size:.9rem;margin:6px 0}
+    .preview-warning[hidden]{display:none}
+    .preview-note{color:var(--muted);font-size:.95rem;margin:8px 0 0}
+    .preview-note label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+    .preview-links{margin-top:20px;display:flex;gap:18px;flex-wrap:wrap}
+    .preview-links a{color:var(--gold)}
+    #scene .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a9b2d8;background:#05070f}
+    .scene-controls{position:absolute;right:14px;bottom:14px;display:flex;gap:10px;align-items:flex-end;z-index:5}
+    .scene-controls button{width:38px;height:38px;border:1px solid rgba(255,255,255,.28);background:rgba(5,7,15,.68);color:#eef1ff;font-family:inherit;font-size:1.15rem;font-weight:600;border-radius:10px;cursor:pointer;line-height:1}
+    .scene-controls button:hover{background:rgba(5,7,15,.92);border-color:var(--gold-bright)}
+    .scene-controls button:active{background:var(--gold-bright);color:#191203}
+    .scene-controls-zoom{display:flex;flex-direction:column;gap:6px}
+    .scene-controls-pan{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:6px}
+    .scene-controls-pan .pan-up{grid-column:2;grid-row:1}
+    .scene-controls-pan .pan-left{grid-column:1;grid-row:2}
+    .scene-controls-pan .pan-reset{grid-column:2;grid-row:2;font-size:.95rem}
+    .scene-controls-pan .pan-right{grid-column:3;grid-row:2}
+    .scene-controls-pan .pan-down{grid-column:2;grid-row:3}
+    .measure-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+    .measure-label{position:absolute;transform:translate(-50%,-50%);background:rgba(5,7,15,.8);color:#eef1ff;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:2px 8px;font-size:.8rem;white-space:nowrap}
+    .measure-label.gold{border-color:var(--gold-bright);color:#ffd97a}
+    .measure-label.cyan{border-color:#8fd8ff;color:#bfe9ff}
+    .measure-label.green{border-color:#7dffcb;color:#bff5dd}
+    .measure-label.grey{border-color:rgba(255,255,255,.45);color:#d5d9ea}
+    .measure-label.orange{border-color:#ff9f43;color:#ffd2a8}
+    .measure-label.white{border-color:#fff;color:#fff}
+    .measure-label.red{border-color:#ff5a5a;color:#ffb3b3}
+    .measure-label.purple{border-color:#d8a0ff;color:#e6ccff}
+    .preview-sources{margin-top:8px;border-top:1px solid var(--line);padding-top:16px;interpolate-size:allow-keywords}
+    .preview-sources::details-content{block-size:0;overflow:hidden;transition:block-size .25s ease,content-visibility .25s ease allow-discrete}
+    .preview-sources[open ]::details-content{block-size:auto}
+    .preview-sources summary{font-size:1.15rem;margin:0 0 8px;cursor:pointer}
+    .preview-sources p{color:var(--muted);font-size:.95rem;margin:0 0 10px}
+    .preview-sources ul{margin:0;padding-left:20px;color:var(--muted);font-size:.95rem}
+    .preview-sources li{margin:6px 0}
+    .preview-sources li strong{color:var(--ink)}
+    .preview-sources a{color:var(--gold)}
+    .preview-sources code{font-size:.9em}
+  </style>
+</head>
+<body>
+  <main class="preview-wrap">
+    <p class="preview-back"><a href="index.html" id="previewBackLink">← Back</a></p>
+    <section class="preview-card" aria-label="Show">
+    <h1 id="previewTitle">3D Preview</h1>
+    <p class="sub" id="previewStats"></p>
+    <div id="scene"><div class="loading" id="sceneLoading">Loading the night sky…</div>
+      <div id="measureLabels" class="measure-labels" aria-hidden="true"></div>
+      <div class="scene-controls" aria-label="3D view controls">
+        <div class="scene-controls-pan" role="group" aria-label="Move the view">
+          <button type="button" class="pan-up" data-pan="up" aria-label="Move the view up">↑</button>
+          <button type="button" class="pan-left" data-pan="left" aria-label="Move the view left">←</button>
+          <button type="button" class="pan-reset" id="resetViewBtn" aria-label="Reset the view">⌂</button>
+          <button type="button" class="pan-right" data-pan="right" aria-label="Move the view right">→</button>
+          <button type="button" class="pan-down" data-pan="down" aria-label="Move the view down">↓</button>
+        </div>
+        <div class="scene-controls-zoom" role="group" aria-label="Zoom">
+          <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
+          <button type="button" id="zoomOutBtn" aria-label="Zoom out">−</button>
+        </div>
+      </div>
+    </div>
+    <div class="transport" role="group" aria-label="Show playback">
+      <button type="button" id="playBtn" class="btn">Pause</button>
+      <div class="timeline" id="timeline" tabindex="0" role="slider" aria-label="Show timeline" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" aria-valuetext="0:00 of 1:30">
+        <div class="timeline-ruler" id="timelineRuler"></div>
+        <div class="timeline-track" id="timelineTrack"></div>
+        <div class="timeline-playhead" id="timelinePlayhead"></div>
+      </div>
+      <span class="time" id="timeLabel">0:00 / 1:30</span>
+      <span class="views" role="group" aria-label="Camera view">
+        <button type="button" data-view="audience" aria-pressed="true">Audience</button>
+        <button type="button" data-view="top" aria-pressed="false">Top</button>
+        <button type="button" data-view="side" aria-pressed="false">Side</button>
+      </span>
+    </div>
+    </section>
+    <section class="preview-card" aria-label="Controls">
+    <div class="slider-row" id="shapeRow">
+      <label for="shapeSelect">Show</label>
+      <select id="shapeSelect" aria-label="Choose a show">
+        <option value="" disabled>Choose a show…</option>
+        <option value="heart">Interlocking hearts</option>
+        <option value="rings">Wedding rings</option>
+        <option value="glass">Wine glass</option>
+        <option value="star">Starburst</option>
+        <option value="finale">Grand finale</option>
+        <option value="tree">Christmas tree</option>
+        <option value="garland">Christmas tree — garland lights</option>
+        <option value="snowflake">Snowflake</option>
+        <option value="beadflake">Snowflake — bead pattern</option>
+        <option value="word">Your words</option>
+      </select>
+    </div>
+    <div class="slider-row" id="wordRow">
+      <label for="wordInput">Your words</label>
+      <input id="wordInput" type="text" maxlength="40" placeholder="Happy birthday" aria-label="Words to show in the sky" />
+      <button type="button" id="wordShowBtn" class="word-btn">Show my words</button>
+    </div>
+    <div class="slider-row" id="countRow" hidden>
+      <label for="countRange">Drones</label>
+      <input id="countRange" type="range" min="40" max="240" step="10" value="80" aria-label="Drone count" />
+      <span class="slider-value" id="countValue">80</span>
+    </div>
+    <div class="slider-row" id="altRow">
+      <label for="altRange">Centre altitude</label>
+      <input id="altRange" type="range" min="20" max="100" step="5" value="40" aria-label="Centre altitude" />
+      <span class="slider-value" id="altValue">40 m</span>
+    </div>
+    <div class="slider-row" id="pitchRow">
+      <label for="pitchRange">Tilt toward the audience</label>
+      <input id="pitchRange" type="range" min="0" max="45" step="5" value="0" aria-label="Tilt toward the audience" />
+      <span class="slider-value" id="pitchValue">0°</span>
+    </div>
+    <div class="slider-row" id="pulseRow">
+      <label><input type="checkbox" id="pulseCheck" /> Pulse the lights</label>
+      <input id="pulsePeriodRange" type="range" min="3" max="10" step="1" value="4" aria-label="Light pulse period" disabled />
+      <span class="slider-value" id="pulsePeriodValue">4 s</span>
+    </div>
+    <div class="slider-row" id="rotateRow">
+      <label><input type="checkbox" id="rotateCheck" /> Rotate 360° during the hold</label>
+    </div>
+    <p class="preview-warning" id="previewWarning" hidden></p>
+    <p class="preview-note"><label><input type="checkbox" id="dimToggle" checked /> Show the drones dim during takeoff and landing</label> — their show lights are off then, so they fly dark in reality. The dim dots are just so you can follow them up; they light up in full colour when the picture forms.</p>
+    <p class="preview-note"><label><input type="checkbox" id="measureToggle" checked /> Show measurements</label> — dashed lines in the sky: how wide and tall the picture is, how high its centre sits, how high its top drone flies, and how far above the ground it spans, and the takeoff grid's footprint on the ground, so you can see how large the show starts and how large it grows to. A line runs out from the grid towards the audience with a mark every 50 m, and a white marker under the camera gives its distance from the grid. A red circle marks the safety buffer — the clear ground around the show that must stay free of people — sized from the picture's width and its highest altitude.</p>
+    <p class="preview-note">Drag the sky to look around — drag down for the view from the ground, where the audience stands. Right-drag (or hold Shift and drag) to move the view; scroll or pinch to zoom. The arrow buttons and arrow keys move the camera — up raises it, so the picture shifts down. + and − zoom, 0 resets it. The buttons at the bottom right of the sky do the same.</p>
+    </section>
+    <details class="preview-sources">
+      <summary id="sourcesTitle">Where these numbers come from</summary>
+      <p>Nothing here is made up. The measurements are read off the show file this preview loaded; the limits come from the FAA and from Skybrush, and the launch spacing is industry practice. The rules live in <code>rules.js</code> in the repo.</p>
+      <ul>
+        <li><strong>120 m ceiling</strong> — FAA Part 107, <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-107/subpart-B/section-107.51">§107.51</a>: a small drone may not fly more than 400 ft (121.92 m) above ground level; higher needs a waiver. See the <a href="https://www.faa.gov/uas/commercial_operators/part_107_waivers">FAA Part 107 waivers</a> page.</li>
+        <li><strong>Night shows and swarms need waivers</strong> — <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-107/subpart-B/section-107.29">§107.29</a> (night and civil twilight) and <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-107/subpart-B/section-107.35">§107.35</a> (one pilot flying more than one aircraft at a time). A drone light show needs both waived, plus §107.51 if it flies over 400 ft.</li>
+        <li><strong>Safety buffer — 10 m wider for every 100 ft of altitude</strong> — FAA waiver framework: a waiver's special provisions widen the restricted / free-fall area as the show climbs. The exact buffer is set per operation in the waiver, so this preview uses 10 m per 100 ft as its baseline. See the <a href="https://www.faa.gov/uas/commercial_operators/part_107_waivers">FAA Part 107 waivers</a> page.</li>
+        <li><strong>Launch-pad pitch — 2 m</strong> — industry practice, not a regulation: swarm drones are spaced apart on the ground so one drone's rotor wash doesn't buffet its neighbour on simultaneous liftoff. A drone-show guide puts the typical ground spacing at 1.5–2 m. <a href="https://dronenestle.com/how-to-do-a-drone-light-show/">Drone light show guide</a>.</li>
+        <li><strong>Takeoff / landing check — 0.4 m outdoors</strong> — Skybrush Live 2.9.0+ validates the minimum distance between takeoff positions (and between landing positions) when a show loads, and refuses a show under 0.4 m outdoors (0.2 m indoors). <a href="https://github.com/skybrush-io/live/commit/b9a7cedd9e9bf7d15319ec25abd86aab57ccb3b0">Skybrush Live commit</a> · <a href="https://www.skybrush.io/blog/2025-04-11-skybrush-live-2.9.0/">Skybrush Live 2.9.0 release notes</a>.</li>
+        <li><strong>The measurements themselves</strong> — the picture's width and height, its centre altitude and how far above the ground it spans, the takeoff grid, the sightline distances and the camera's distance: all measured from the show file this preview loaded — the actual formation, takeoff grid, and camera position — not from a regulation.</li>
+      </ul>
+    </details>
+    <p class="preview-links"><a href="workbench/index.html">Back to the Formation Workbench</a><a href="index.html">Back to the drone light shows page</a></p>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/workbench/skyc.js"></script>
+  <script type="module" src="js/preview-3d.js"></script>
+</body>
+</html>

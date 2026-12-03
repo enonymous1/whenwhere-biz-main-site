@@ -79,7 +79,14 @@ jobs:
           # The custom domain claim: CNAME must exist and name whenwhere.biz,
           # or the domain stays on the coming-soon repo after this deploy.
           assert pathlib.Path('CNAME').read_text().strip() == 'whenwhere.biz', 'CNAME must contain whenwhere.biz'
-          print(f'validate ok: {len(scripts)} scripts, content.json parses, endpoint x2')
+          # SEO files: the sitemap must parse and list both public pages;
+          # robots.txt must point crawlers at it.
+          import xml.etree.ElementTree as ET
+          ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+          locs = [e.text for e in ET.parse('sitemap.xml').getroot().findall('s:url/s:loc', ns)]
+          assert locs == ['https://whenwhere.biz/', 'https://whenwhere.biz/drone-light-shows/'], f'sitemap locs: {locs}'
+          assert 'Sitemap: https://whenwhere.biz/sitemap.xml' in pathlib.Path('robots.txt').read_text(), 'robots.txt must name the sitemap'
+          print(f'validate ok: {len(scripts)} scripts, content.json parses, endpoint x2, sitemap + robots ok')
           EOF
 
   drone-gates:
@@ -176,7 +183,7 @@ jobs:
       - name: Stage public site files
         run: |
           mkdir -p site/assets site/screenshots site/drone-light-shows
-          cp index.html content.json favicon.png CNAME site/
+          cp index.html content.json favicon.png CNAME sitemap.xml robots.txt site/
           cp -r assets/. site/assets/
           cp -r screenshots/. site/screenshots/
           cp -r drone-light-shows/. site/drone-light-shows/

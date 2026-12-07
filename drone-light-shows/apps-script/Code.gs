@@ -45,12 +45,12 @@
  * check is the one that can't be bypassed by posting straight at the
  * endpoint.
  *
- * Spam filters (spamVerdict, added 2026-12-06 after bot submissions
+ * Spam filter (spamVerdict, added 2026-12-06 after bot submissions
  * hit the main site's form with event dates in the 1980s): a past or
  * malformed event date is dropped silently ({"ok":true} back, no
- * row, no email — the bot learns nothing); a link in the message
- * saves the row but sends no email either way, so ad spam never
- * reaches an inbox while a real client's venue URL is not lost.
+ * row, no email — the bot learns nothing). Links in the message are
+ * deliberately NOT filtered: they land in the Sheet anyway, so they
+ * are treated like any other inquiry.
  *
  * Answers are JSON ({"ok":true} / {"ok":false,"error":...}) because
  * Apps Script always returns HTTP 200 — the page reads the body, not
@@ -100,12 +100,12 @@ function safeCell(v) {
  *   ''      plausible inquiry — save and email as normal
  *   'drop'  certain spam — return ok, save nothing, email nobody,
  *           so the bot sees success and learns nothing
- *   'quiet' probable spam — save the row (nothing is lost) but send
- *           no email either way, so it never reaches an inbox
  * An empty date is fine: the page does not require one (flexible-date
  * clients), so only a present-but-impossible date counts as spam.
+ * Links in the message are not filtered — they land in the Sheet
+ * anyway, so they are treated like any other inquiry.
  * @param {Object} p The posted parameters (e.parameter).
- * @return {string} '', 'drop' or 'quiet'.
+ * @return {string} '' or 'drop'.
  */
 function spamVerdict(p) {
   var date = String(p.date || '').trim();
@@ -118,12 +118,6 @@ function spamVerdict(p) {
       Session.getScriptTimeZone(), 'yyyy-MM-dd');
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || date < today) return 'drop';
   }
-  /* A link in the message is the ad-spam signature — but a real
-     client might paste a venue URL, so this only quiets the email;
-     the row still lands in the Sheet. */
-  var dream = String(p.dream || '').toLowerCase();
-  if (dream.indexOf('http://') > -1 || dream.indexOf('https://') > -1 ||
-      dream.indexOf('www.') > -1) return 'quiet';
   return '';
 }
 
@@ -211,12 +205,9 @@ function doPost(e) {
 function doPostInner(e) {
   var p = (e && e.parameter) || {};
 
-  /* Spam filters (see spamVerdict): certain spam is dropped silently
-     — ok back, no row, no email — and probable spam is saved without
-     emailing anyone. */
-  var verdict = spamVerdict(p);
-  if (verdict === 'drop') return jsonOut({ ok: true });
-  var quiet = verdict === 'quiet';
+  /* Spam filter (see spamVerdict): certain spam is dropped silently
+     — ok back, no row, no email. */
+  if (spamVerdict(p) === 'drop') return jsonOut({ ok: true });
 
   /* Spam guard — drop a repeat of the same email + event date inside
      5 minutes. The lock keeps two simultaneous posts from both
@@ -324,7 +315,7 @@ function doPostInner(e) {
      confirmation's replies go to the script owner's Gmail. */
   var email = (p.email || '').trim();
   var notifyOk = !!NOTIFY_EMAIL && NOTIFY_EMAIL !== 'your-personal-email@example.com';
-  if (SEND_CONFIRMATION && email && !quiet) {
+  if (SEND_CONFIRMATION && email) {
     try {
       var confirm = buildConfirmEmail(email, fields, dream);
       var confirmOpts = { htmlBody: confirm.htmlBody, name: 'When&Where.biz' };
@@ -337,9 +328,7 @@ function doPostInner(e) {
   /* Notification is best-effort: the row above is already saved, so a
      mail failure (bad NOTIFY_EMAIL, daily MailApp quota) must not
      report a saved inquiry as failed. */
-  if (quiet) {
-    Logger.log('Drone inquiry quiet-saved (link in message); no email sent.');
-  } else if (notifyOk) {
+  if (notifyOk) {
     try {
       MailApp.sendEmail(NOTIFY_EMAIL,
         'New drone light show inquiry — ' + (p.type || 'event'), text,

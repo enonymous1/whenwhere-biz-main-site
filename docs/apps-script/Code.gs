@@ -50,6 +50,13 @@
  * from the same browser for 5 minutes — the server check is the one
  * that can't be bypassed by posting straight at the endpoint.
  *
+ * Spam filters (spamVerdict, added 2026-12-06 after the first two bot
+ * submissions landed Dec 4-5, both with event dates in the 1980s):
+ * a past or malformed event date is dropped silently ('ok' back, no
+ * row, no email — the bot learns nothing); a link in the message
+ * saves the row but sends no email either way, so ad spam never
+ * reaches an inbox while a real client's venue URL is not lost.
+ *
  * Response contract (the page depends on this — see R1 in REVIEW.md):
  *   doPost returns the literal body 'ok' on success (including a
  *   deduped repeat), and 'error: …' (generic, no internals) on failure,
@@ -78,8 +85,9 @@
  *   Sheet scan on every submit (O(n) — slow at scale).
  * - No rate limit, CAPTCHA or origin check: anyone who can read the
  *   public page can POST to this endpoint (the URL is in view-source).
- *   The blast radius is one row in one private tab. If spam ever lands,
- *   add a honeypot field or a Turnstile challenge — not a secret URL.
+ *   Spam landed 2026-12-04/05; the date/link filters in spamVerdict
+ *   cover what arrived. If it adapts, the next step is a honeypot
+ *   field or a Turnstile challenge — not a secret URL.
  * - Timestamps use the script/Sheet timezone (new Date()); convert at
  *   export if you ever read the Sheet as UTC.
  */
@@ -168,6 +176,42 @@ function validate(p) {
   var email = clean(p.email, MAX_LEN.email);
   if (!email || !EMAIL_RE.test(email)) return 'a valid email is required';
   if (!clean(p.type, MAX_LEN.type)) return 'type is required';
+  return '';
+}
+
+/**
+ * Spam verdict for one submission, run before anything is saved or
+ * emailed. The endpoint URL is in the public page, so bots POST
+ * straight at it — the first two landed 2026-12-04/05, both with
+ * event dates decades in the past (1985, 1980), venue = name, and
+ * one carrying an ad link. Returns:
+ *   ''      plausible inquiry — save and email as normal
+ *   'drop'  certain spam — return 'ok', save nothing, email nobody,
+ *           so the bot sees success and learns nothing
+ *   'quiet' probable spam — save the row (nothing is lost) but send
+ *           no email either way, so it never reaches an inbox
+ * An empty date is fine: the page does not require one (flexible-date
+ * clients), so only a present-but-impossible date counts as spam.
+ * @param {Object} p The posted parameters (e.parameter).
+ * @return {string} '', 'drop' or 'quiet'.
+ */
+function spamVerdict(p) {
+  var date = clean(p.date, MAX_LEN.date);
+  if (date) {
+    /* The page's date input only ever posts yyyy-MM-dd, and never a
+       past date (its floor blocks that in the browser). Anything else
+       here is a direct POST, not a person using the form. ISO dates
+       compare correctly as strings. */
+    var today = Utilities.formatDate(new Date(),
+      Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || date < today) return 'drop';
+  }
+  /* A link in the message is the ad-spam signature — but a real
+     client might paste a venue URL, so this only quiets the email;
+     the row still lands in the Sheet. */
+  var dream = clean(p.dream, MAX_LEN.dream).toLowerCase();
+  if (dream.indexOf('http://') > -1 || dream.indexOf('https://') > -1 ||
+      dream.indexOf('www.') > -1) return 'quiet';
   return '';
 }
 
@@ -296,6 +340,13 @@ function doPost(e) {
     var problem = validate(p);
     if (problem) return ContentService.createTextOutput('error: ' + problem);
 
+    /* Spam filters (see spamVerdict): certain spam is dropped
+       silently — 'ok' back, no row, no email — and probable spam is
+       saved without emailing anyone. */
+    var verdict = spamVerdict(p);
+    if (verdict === 'drop') return ContentService.createTextOutput('ok');
+    var quiet = verdict === 'quiet';
+
     var email = clean(p.email, MAX_LEN.email);
     var date = clean(p.date, MAX_LEN.date);
     var throttleKey = 'inq:' + email.toLowerCase() + '|' + date;
@@ -392,7 +443,7 @@ function doPost(e) {
          nobody gets a second confirmation. */
       var notifyOk = NOTIFY_EMAIL && NOTIFY_EMAIL !== 'your-personal-email@example.com' &&
         NOTIFY_EMAIL.split(',').every(function (a) { return EMAIL_RE.test(a.trim()); });
-      if (SEND_CONFIRMATION) {
+      if (SEND_CONFIRMATION && !quiet) {
         try {
           var confirm = buildConfirmEmail(email, fields, dream);
           var confirmOpts = { htmlBody: confirm.htmlBody, name: 'When&Where.biz' };
@@ -410,7 +461,9 @@ function doPost(e) {
          that had landed. A bad NOTIFY_EMAIL is logged and mail is skipped. */
       // R32/R33: mail is best-effort — a failure must not fail a saved inquiry — and the
       // notify address is validated first so a leftover placeholder never throws.
-      if (notifyOk) {
+      if (quiet) {
+        Logger.log('When&Where inquiry quiet-saved (link in message); no email sent.');
+      } else if (notifyOk) {
         try {
           MailApp.sendEmail(NOTIFY_EMAIL,
             'New When&Where inquiry — ' + (row[4] || 'event'), text,

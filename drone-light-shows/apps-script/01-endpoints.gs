@@ -25,11 +25,15 @@ function jsonOut(obj) {
  * An empty date is fine: the page does not require one (flexible-date
  * clients), so only a present-but-impossible date counts as spam.
  * Links in the message are not filtered — they land in the Sheet
- * anyway, so they are treated like any other inquiry.
+ * anyway, so they are treated like any other inquiry. A filled
+ * honeypot drops too: the form carries a hidden 'website' field
+ * people never see, and auto-fill bots that complete every field
+ * trip it.
  * @param {Object} p The posted parameters (e.parameter).
  * @return {string} '' or 'drop'.
  */
 function spamVerdict(p) {
+  if (String(p.website || '').trim()) return 'drop'; /* honeypot */
   var name = String(p.name || '').trim().toLowerCase();
   if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
       name.indexOf('www.') !== -1) return 'drop';

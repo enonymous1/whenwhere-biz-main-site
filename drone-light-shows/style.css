@@ -205,6 +205,7 @@ details .a p{margin:0}
 form.inquiry{background:var(--night2);border:1px solid #26305c;border-radius:var(--radius);padding:28px}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .field{margin-bottom:16px}
+.hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;opacity:0} /* honeypot: off-screen, not display:none (bots skip those) */
 .field label{display:block;font-size:.9rem;font-weight:600;letter-spacing:.03em;margin-bottom:6px;color:#cfd7ff}
 .field label .opt{color:var(--night-muted);font-weight:400}
 .field input,.field select,.field textarea{width:100%;background:#070c26;border:1px solid #33407a;border-radius:9px;color:#fff;padding:12px 14px;font-family:"Jost",sans-serif;font-size:1rem}

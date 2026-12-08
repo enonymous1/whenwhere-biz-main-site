@@ -545,6 +545,7 @@ document.querySelectorAll('[data-interest]').forEach(function (link) {
         params.set('dream', val('inDream'));
         params.set('stage', stage);
         params.set('surprise', surprise);
+        params.set('website', val('inWebsite')); /* honeypot — empty for people */
         return { first: first, lines: lines, params: params };
     }
     /**

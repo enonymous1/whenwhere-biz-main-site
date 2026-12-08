@@ -375,6 +375,12 @@
           </div>
           <div>
             <form class="inquiry" id="inquiryForm" novalidate>
+              <!-- Honeypot: hidden from people, filled by auto-fill bots.
+                   A non-empty value drops the submission server-side
+                   (spamVerdict in the backend). -->
+              <div class="hp" aria-hidden="true">
+                <label>Website <input id="inWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+              </div>
               <div class="frow">
                 <div class="field" id="f-name">
                   <label for="inName" data-content="form-label-name">Your name *</label>

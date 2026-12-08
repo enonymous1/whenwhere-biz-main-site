@@ -493,6 +493,7 @@
           params.set('guests', val('inGuests')); params.set('budget', val('inBudget'));
           params.set('pkg', pkg); params.set('dream', val('inDream'));
           params.set('stage', stage); params.set('surprise', surprise);
+          params.set('website', val('inWebsite')); /* honeypot — empty for people */
           return { first: first, lines: lines, params: params };
         }
         /**

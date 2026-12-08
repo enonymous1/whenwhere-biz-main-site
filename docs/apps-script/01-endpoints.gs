@@ -51,11 +51,14 @@ function validate(p) {
  * Links in the message are not filtered — they land in the Sheet
  * anyway, so they are treated like any other inquiry. A link in the
  * NAME is different: no real name carries a URL (2026-12-07 spam put
- * its ad link there), so that drops too.
+ * its ad link there), so that drops too. So does a filled honeypot:
+ * the form carries a hidden 'website' field people never see, and
+ * auto-fill bots that complete every field trip it.
  * @param {Object} p The posted parameters (e.parameter).
  * @return {string} '' or 'drop'.
  */
 function spamVerdict(p) {
+  if (clean(p.website, 200)) return 'drop'; /* honeypot */
   var name = clean(p.name, MAX_LEN.name).toLowerCase();
   if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
       name.indexOf('www.') !== -1) return 'drop';

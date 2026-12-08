@@ -191,11 +191,16 @@ function validate(p) {
  * An empty date is fine: the page does not require one (flexible-date
  * clients), so only a present-but-impossible date counts as spam.
  * Links in the message are not filtered — they land in the Sheet
- * anyway, so they are treated like any other inquiry.
+ * anyway, so they are treated like any other inquiry. A link in the
+ * NAME is different: no real name carries a URL (2026-12-07 spam put
+ * its ad link there), so that drops too.
  * @param {Object} p The posted parameters (e.parameter).
  * @return {string} '' or 'drop'.
  */
 function spamVerdict(p) {
+  var name = clean(p.name, MAX_LEN.name).toLowerCase();
+  if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
+      name.indexOf('www.') !== -1) return 'drop';
   var date = clean(p.date, MAX_LEN.date);
   if (date) {
     /* The page's date input only ever posts yyyy-MM-dd, and never a

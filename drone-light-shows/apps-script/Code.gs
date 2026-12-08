@@ -50,7 +50,9 @@
  * malformed event date is dropped silently ({"ok":true} back, no
  * row, no email — the bot learns nothing). Links in the message are
  * deliberately NOT filtered: they land in the Sheet anyway, so they
- * are treated like any other inquiry.
+ * are treated like any other inquiry. A link in the NAME drops too:
+ * no real name carries a URL (the 2026-12-07 main-site spam put its
+ * ad link there).
  *
  * Answers are JSON ({"ok":true} / {"ok":false,"error":...}) because
  * Apps Script always returns HTTP 200 — the page reads the body, not
@@ -108,6 +110,9 @@ function safeCell(v) {
  * @return {string} '' or 'drop'.
  */
 function spamVerdict(p) {
+  var name = String(p.name || '').trim().toLowerCase();
+  if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
+      name.indexOf('www.') !== -1) return 'drop';
   var date = String(p.date || '').trim();
   if (date) {
     /* The page's date input only ever posts yyyy-MM-dd, and never a

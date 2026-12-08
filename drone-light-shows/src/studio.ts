@@ -393,6 +393,7 @@
         /**
          * The trimmed value of a form field.
          */
+        const formRenderedAt = Date.now(); /* for the fill-time bot signal */
         function val(id: string): string { return (document.getElementById(id) as HTMLInputElement).value.trim(); }
         /**
          * Marks a field invalid (or clears it) and reports whether it is valid.
@@ -494,6 +495,14 @@
           params.set('pkg', pkg); params.set('dream', val('inDream'));
           params.set('stage', stage); params.set('surprise', surprise);
           params.set('website', val('inWebsite')); /* honeypot — empty for people */
+          /* Bot signals for the Spam log: stored server-side ONLY when a
+             submission is dropped as spam; clean inquiries discard them.
+             A direct POST arrives with none of these, which is itself a
+             fingerprint. */
+          params.set('fillSeconds', String(Math.round((Date.now() - formRenderedAt) / 1000)));
+          params.set('webdriver', String(!!navigator.webdriver));
+          try { params.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) { params.set('tz', ''); }
+          params.set('lang', navigator.language || '');
           return { first: first, lines: lines, params: params };
         }
         /**

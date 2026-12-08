@@ -70,3 +70,37 @@ function ensureSheet(ss) {
   return sheet;
 }
 
+/** Header row for the Spam log tab, in column order. */
+var SPAM_HEADERS = ['Submitted', 'Reason', 'Name', 'Email', 'Phone',
+  'Type', 'Date', 'Venue', 'Message', 'Fill seconds', 'Webdriver',
+  'Timezone', 'Language'];
+
+/**
+ * Record one dropped submission in the Spam log tab, so repeat
+ * templates, domains and phone shapes can be spotted across hits.
+ * The form-side signals (fill time, webdriver flag, timezone,
+ * language) are stored ONLY here — clean inquiries discard them.
+ * Best-effort: a logging failure must never change the silent-drop
+ * response, so everything is caught. Cells go through asText like
+ * the Inquiries tab — a spam payload must not run as a formula in
+ * the log either.
+ * @param {string} reason The spamVerdict reason.
+ * @param {Object} p The posted parameters (e.parameter).
+ */
+function logSpam(reason, p) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) return;
+    var sheet = ss.getSheetByName('Spam log') || ss.insertSheet('Spam log');
+    if (sheet.getLastRow() === 0) sheet.appendRow(SPAM_HEADERS);
+    var row = [new Date(), reason, clean(p.name, MAX_LEN.name),
+      clean(p.email, MAX_LEN.email), clean(p.phone, MAX_LEN.phone),
+      clean(p.type, MAX_LEN.type), clean(p.date, MAX_LEN.date),
+      clean(p.venue, MAX_LEN.venue), clean(p.dream, MAX_LEN.dream),
+      clean(p.fillSeconds, 10), clean(p.webdriver, 10),
+      clean(p.tz, 60), clean(p.lang, 20)];
+    sheet.appendRow(row.map(asText));
+  } catch (err) {
+    Logger.log('Spam log failed: ' + err);
+  }
+}

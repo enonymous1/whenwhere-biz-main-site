@@ -1516,6 +1516,7 @@
             if (note) note.textContent = 'Submitting saves your inquiry to our private Sheet and notifies us — we reply from our personal email, usually within one business day.';
           }
         })();
+        var formRenderedAt = Date.now(); /* for the fill-time bot signal */
         function val(id) { return document.getElementById(id).value.trim(); }
         function mark(fieldId, bad) { document.getElementById(fieldId).classList.toggle('invalid', bad); return !bad; }
         /* Phone is optional, but a filled-in number must look like one:
@@ -1637,6 +1638,14 @@
           params.set('guests', val('inGuests')); params.set('budget', val('inBudget'));
           params.set('stage', stage); params.set('dream', val('inDream'));
           params.set('website', val('inWebsite')); /* honeypot — empty for people */
+          /* Bot signals for the Spam log: stored server-side ONLY when a
+             submission is dropped as spam; clean inquiries discard them.
+             A direct POST arrives with none of these, which is itself a
+             fingerprint. */
+          params.set('fillSeconds', String(Math.round((Date.now() - formRenderedAt) / 1000)));
+          params.set('webdriver', String(!!navigator.webdriver));
+          try { params.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) { params.set('tz', ''); }
+          params.set('lang', navigator.language || '');
           /* R1: the old POST used mode:'no-cors' and treated ANY settle as
              success — a 500, a quota error or a broken deployment all showed
              "Thank you — your inquiry is in" while nothing was saved. Try a

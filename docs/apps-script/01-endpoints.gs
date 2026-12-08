@@ -43,9 +43,12 @@ function validate(p) {
  * straight at it — the first two landed 2026-12-04/05, both with
  * event dates decades in the past (1985, 1980), venue = name, and
  * one carrying an ad link. Returns:
- *   ''      plausible inquiry — save and email as normal
- *   'drop'  certain spam — return 'ok', save nothing, email nobody,
- *           so the bot sees success and learns nothing
+ *   ''            plausible inquiry — save and email as normal
+ *   a reason      certain spam — return 'ok', save no inquiry, email
+ *                 nobody, so the bot sees success and learns
+ *                 nothing; the reason ('honeypot', 'name-link',
+ *                 'past-date', 'malformed-date') goes to the Spam
+ *                 log tab with the payload (see logSpam)
  * An empty date is fine: the page does not require one (flexible-date
  * clients), so only a present-but-impossible date counts as spam.
  * Links in the message are not filtered — they land in the Sheet
@@ -55,13 +58,13 @@ function validate(p) {
  * the form carries a hidden 'website' field people never see, and
  * auto-fill bots that complete every field trip it.
  * @param {Object} p The posted parameters (e.parameter).
- * @return {string} '' or 'drop'.
+ * @return {string} '' or the drop reason.
  */
 function spamVerdict(p) {
-  if (clean(p.website, 200)) return 'drop'; /* honeypot */
+  if (clean(p.website, 200)) return 'honeypot';
   var name = clean(p.name, MAX_LEN.name).toLowerCase();
   if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
-      name.indexOf('www.') !== -1) return 'drop';
+      name.indexOf('www.') !== -1) return 'name-link';
   var date = clean(p.date, MAX_LEN.date);
   if (date) {
     /* The page's date input only ever posts yyyy-MM-dd, and never a
@@ -70,7 +73,8 @@ function spamVerdict(p) {
        compare correctly as strings. */
     var today = Utilities.formatDate(new Date(),
       Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || date < today) return 'drop';
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) return 'malformed-date';
+    if (date < today) return 'past-date';
   }
   return '';
 }
@@ -105,8 +109,13 @@ function doPost(e) {
     if (problem) return ContentService.createTextOutput('error: ' + problem);
 
     /* Spam filter (see spamVerdict): certain spam is dropped
-       silently — 'ok' back, no row, no email. */
-    if (spamVerdict(p) === 'drop') return ContentService.createTextOutput('ok');
+       silently — 'ok' back, no inquiry row, no email. The payload
+       is recorded in the Spam log tab for pattern-spotting. */
+    var verdict = spamVerdict(p);
+    if (verdict) {
+      logSpam(verdict, p);
+      return ContentService.createTextOutput('ok');
+    }
 
     var email = clean(p.email, MAX_LEN.email);
     var date = clean(p.date, MAX_LEN.date);

@@ -19,9 +19,12 @@ function jsonOut(obj) {
  * Spam verdict for one submission, run before anything is saved or
  * emailed. The endpoint URL is in the public page, so bots POST
  * straight at it. Returns:
- *   ''      plausible inquiry — save and email as normal
- *   'drop'  certain spam — return ok, save nothing, email nobody,
- *           so the bot sees success and learns nothing
+ *   ''            plausible inquiry — save and email as normal
+ *   a reason      certain spam — return ok, save no inquiry, email
+ *                 nobody, so the bot sees success and learns
+ *                 nothing; the reason ('honeypot', 'name-link',
+ *                 'past-date', 'malformed-date') goes to the Spam
+ *                 log tab with the payload (see logSpam)
  * An empty date is fine: the page does not require one (flexible-date
  * clients), so only a present-but-impossible date counts as spam.
  * Links in the message are not filtered — they land in the Sheet
@@ -30,13 +33,13 @@ function jsonOut(obj) {
  * people never see, and auto-fill bots that complete every field
  * trip it.
  * @param {Object} p The posted parameters (e.parameter).
- * @return {string} '' or 'drop'.
+ * @return {string} '' or the drop reason.
  */
 function spamVerdict(p) {
-  if (String(p.website || '').trim()) return 'drop'; /* honeypot */
+  if (String(p.website || '').trim()) return 'honeypot';
   var name = String(p.name || '').trim().toLowerCase();
   if (name.indexOf('http://') !== -1 || name.indexOf('https://') !== -1 ||
-      name.indexOf('www.') !== -1) return 'drop';
+      name.indexOf('www.') !== -1) return 'name-link';
   var date = String(p.date || '').trim();
   if (date) {
     /* The page's date input only ever posts yyyy-MM-dd, and never a
@@ -45,7 +48,8 @@ function spamVerdict(p) {
        compare correctly as strings. */
     var today = Utilities.formatDate(new Date(),
       Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || date < today) return 'drop';
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) return 'malformed-date';
+    if (date < today) return 'past-date';
   }
   return '';
 }
@@ -62,8 +66,13 @@ function doPostInner(e) {
   var p = (e && e.parameter) || {};
 
   /* Spam filter (see spamVerdict): certain spam is dropped silently
-     — ok back, no row, no email. */
-  if (spamVerdict(p) === 'drop') return jsonOut({ ok: true });
+     — ok back, no inquiry row, no email. The payload is recorded in
+     the Spam log tab for pattern-spotting. */
+  var verdict = spamVerdict(p);
+  if (verdict) {
+    logSpam(verdict, p);
+    return jsonOut({ ok: true });
+  }
 
   /* Phone is optional, but a filled-in number must look like one —
      same rule the page checks (phoneOk in src/studio.ts); keep in

@@ -52,7 +52,7 @@ Before any of this works, the manager has already done the following
 |---|---|
 | Creates the **public availability Sheet** — columns `Date \| Status \| Note` only. No client names, venues, prices, or contact details; the most it can ever reveal is that a date is booked. | Google Sheets, published to web as CSV |
 | Creates the **private bookings Sheet** — e.g. `When&Where — Private Bookings`. Never published to web, shared only with people who should see client details. | Google Sheets |
-| Pastes `docs/apps-script/Code.gs` into the private Sheet's Apps Script editor, sets `NOTIFY_EMAIL` to his personal Gmail, and deploys it as a web app (Execute as: Me, Who has access: Anyone). | Apps Script |
+| Pastes the four `docs/apps-script/` files into the private Sheet's Apps Script editor, sets `NOTIFY_EMAIL` in `00-config` to his personal Gmail, and deploys it as a web app (Execute as: Me, Who has access: Anyone). | Apps Script |
 | Puts the web app URL in the site as `INQUIRY_ENDPOINT`. | `index.html` |
 | Adds his own tabs alongside `Inquiries` in the private Sheet (e.g. `Bookings`, `Payments`). The script only ever touches `Inquiries`, so their headers are his to type. | Private Sheet |
 

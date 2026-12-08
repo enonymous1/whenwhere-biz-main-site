@@ -228,8 +228,7 @@ whenwhere-biz-main-site/
 │   │   ├── hero.jpg
 │   │   ├── drones.png
 │   │   └── calendar.png
-│   └── apps-script/
-│       └── Code.gs                  # Apps Script doPost for the private Sheet
+│   └── apps-script/             # Apps Script backend for the private Sheet (00-config … 03-sheet + README)
 ├── index.html                  # the page (content tagged data-content / data-content-img)
 ├── content.json                # the page content, local fallback for the Sheet
 ├── CNAME                       # whenwhere.biz — the custom domain claim

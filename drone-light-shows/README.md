@@ -536,10 +536,12 @@ endpoint is connected yet…"). To connect (or reconnect):
 1. Create a new **private** Google Sheet, e.g. "When&Where Drone
    Inquiries". This is where inquiries land — keep it private, it holds
    visitor contact details.
-2. In that Sheet: **Extensions → Apps Script**, delete the default
-   `Code.gs` contents, and paste in `apps-script/Code.gs` from
-   this repo.
-3. In the script, change the one setting at the top, `NOTIFY_EMAIL`,
+2. In that Sheet: **Extensions → Apps Script**, create four files
+   named `00-config`, `01-endpoints`, `02-emails`, `03-sheet` (the
+   editor adds `.gs`), paste each repo file from `apps-script/`
+   into its namesake, and delete the default `Code.gs` contents so
+   nothing is defined twice.
+3. In `00-config`, change the one setting, `NOTIFY_EMAIL`,
    to the personal email you want notifications sent to. It accepts
    several addresses separated by commas.
 4. **Deploy → New deployment → Web app** — Execute as: Me, Who has
@@ -655,8 +657,7 @@ whenwhere-drone-light-shows/
 │   └── workflows/
 │       ├── pages.yml           # build + type-check + smoke test + geometry tests + deploy on push to main
 │       └── screenshots.yml     # shoot the live main page after a successful deploy, commit the fresh set
-├── apps-script/
-│   └── Code.gs                 # Apps Script doPost for the inquiry Sheet
+├── apps-script/                # Apps Script backend for the inquiry Sheet (00-config … 03-sheet + README)
 ├── index.html                  # the page (source of truth — see Local Development)
 ├── preview-3d.html             # 3D preview page (Three.js, vendored) — unlisted
 ├── style.css                   # the page's CSS, linked from index.html

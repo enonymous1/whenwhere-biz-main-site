@@ -21,7 +21,7 @@
 #
 # The build job only uploads the public site files (index.html,
 # content.json, favicon.png, assets/, screenshots/, CNAME,
-# drone-light-shows/) — docs/ (setup guides, Code.gs) is not served.
+# drone-light-shows/) — docs/ (setup guides, apps-script/) is not served.
 # CNAME must be staged: it is what tells GitHub Pages that
 # whenwhere.biz belongs to this repo. Without it in the artifact, the
 # domain stays on the coming-soon repo.

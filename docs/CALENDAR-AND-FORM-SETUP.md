@@ -118,16 +118,19 @@ inquiry inbox.
 ## 3 · Inquiry form → private Sheet (Apps Script)
 
 The form posts to a tiny Apps Script web app that lives in your
-private Sheet. The code lives in this repo at
-`docs/apps-script/Code.gs` — copy that file into the private Sheet.
+private Sheet. The code lives in this repo under
+`docs/apps-script/` — four files (`00-config`, `01-endpoints`,
+`02-emails`, `03-sheet`); copy them into the private Sheet.
 
 ### 3a. Install the script
 
 1. Open your **private** Sheet → **Extensions → Apps Script**.
-2. Replace the default `Code.gs` contents with the contents of
-   `docs/apps-script/Code.gs`.
-3. In that code, change exactly one thing: the `NOTIFY_EMAIL` variable
-   near the top — `'your-personal-email@example.com'` → the personal
+2. Create four files named `00-config`, `01-endpoints`, `02-emails`,
+   `03-sheet` (the editor adds `.gs`), paste each repo file from
+   `docs/apps-script/` into its namesake, and delete the default
+   `Code.gs` contents so nothing is defined twice.
+3. In `00-config`, change exactly one thing: the `NOTIFY_EMAIL`
+   variable — `'your-personal-email@example.com'` → the personal
    email you want new-inquiry notifications sent to (your personal
    Gmail). That is the address the notification comes from / to — you
    reply from it afterwards.
@@ -225,6 +228,6 @@ This setup deliberately skips business email for now:
 ```text
 index.html                          # the page; WHENWHERE_CONFIG holds the two URLs
 docs/CALENDAR-AND-FORM-SETUP.md    # this file
-docs/apps-script/Code.gs            # Apps Script doPost — copy into the private Sheet
+docs/apps-script/                   # Apps Script backend (4 files) — copy into the private Sheet
 docs/calendar-sample.csv            # the 14 sample dates the page shows before setup
 ```

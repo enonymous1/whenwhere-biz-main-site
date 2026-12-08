@@ -209,6 +209,8 @@ form.inquiry{background:var(--night2);border:1px solid #26305c;border-radius:var
 .field label .opt{color:var(--night-muted);font-weight:400}
 .field input,.field select,.field textarea{width:100%;background:#070c26;border:1px solid #33407a;border-radius:9px;color:#fff;padding:12px 14px;font-family:"Jost",sans-serif;font-size:1rem}
 .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--gold-bright);outline-offset:1px;border-color:transparent}
+/* Custom chevron inset from the right edge — the native arrow hugs the border. */
+.field select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23cfd7ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 .field .err{display:none;color:#ff9db1;font-size:.86rem;margin-top:5px}
 .field .warn{display:none;color:var(--gold-bright);font-size:.86rem;margin-top:5px}
 .field.warn .warn{display:block}

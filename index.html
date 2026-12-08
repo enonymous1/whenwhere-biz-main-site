@@ -187,6 +187,8 @@
       .field label .opt{color:var(--night-muted);font-weight:400}
       .field input,.field select,.field textarea{width:100%;background:#070c26;border:1px solid #33407a;border-radius:9px;color:#fff;padding:12px 14px;font-family:"Jost",sans-serif;font-size:1rem;min-height:44px}
       .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--gold-bright);outline-offset:1px;border-color:transparent}
+      /* Custom chevron inset from the right edge — the native arrow hugs the border. */
+      .field select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23cfd7ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
       .field .err{display:none;color:#ff9db1;font-size:.86rem;margin-top:5px}
       .field .warn{display:none;color:var(--gold-bright);font-size:.86rem;margin-top:5px}
       .field.warn .warn{display:block}
@@ -749,9 +751,10 @@
                 </div>
               </div>
               <div class="frow">
-                <div class="field">
+                <div class="field" id="f-phone">
                   <label for="inPhone" data-content="form-label-phone">Phone <span class="opt">(optional)</span></label>
                   <input id="inPhone" name="phone" type="tel" autocomplete="tel" placeholder="(434) 555-0100" maxlength="30" />
+                  <p class="err">That phone number doesn&rsquo;t look complete &mdash; check it, or leave it blank.</p>
                 </div>
                 <div class="field" id="f-type">
                   <label for="inType" data-content="form-label-type">I&rsquo;m here about *</label>
@@ -1508,6 +1511,21 @@
         })();
         function val(id) { return document.getElementById(id).value.trim(); }
         function mark(fieldId, bad) { document.getElementById(fieldId).classList.toggle('invalid', bad); return !bad; }
+        /* Phone is optional, but a filled-in number must look like one:
+           10 digits (or 11 starting with 1), or + and 7-15 digits
+           (E.164); spaces, dashes, dots and parens are fine, and a
+           trailing extension is ignored. The backend checks the same
+           rule (validate() in docs/apps-script/01-endpoints.gs) — keep
+           the two in sync. */
+        function phoneOk(v) {
+          if (!v) return true;
+          var s = v.replace(/\s*(x|ext\.?)\s*\d+$/i, '');
+          if (!/^\+?[0-9\s().-]+$/.test(s)) return false;
+          var digits = s.replace(/\D/g, '');
+          if (s.charAt(0) === '+') return digits.length >= 7 && digits.length <= 15;
+          return digits.length === 10 || (digits.length === 11 && digits.charAt(0) === '1');
+        }
+
 
         /* Past dates are never a valid event date — keep the picker from offering them. */
       (function(){var di=document.getElementById('inDate');if(!di)return;var t=new Date();di.min=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');})();
@@ -1540,6 +1558,7 @@
           ok = mark('f-name', !val('inName')) && ok;
           var email = val('inEmail');
           ok = mark('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && ok;
+          ok = mark('f-phone', !phoneOk(val('inPhone'))) && ok;
           ok = mark('f-type', !val('inType')) && ok;
           /* R7: a past event date is never valid — the calendar no longer
              offers past dates, but a hand-typed one must fail here too. */

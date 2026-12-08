@@ -18,6 +18,19 @@
 /* R34: server-side validation — the client checks are trivially bypassed by a direct POST. */
 function validate(p) {
   if (!clean(p.name, MAX_LEN.name)) return 'name is required';
+  /* Phone is optional, but a filled-in number must look like one —
+     same rule the page checks (phoneOk in index.html); keep in sync.
+     10 digits (or 11 starting with 1), or + and 7-15 digits (E.164);
+     a trailing extension is ignored. */
+  var phone = clean(p.phone, MAX_LEN.phone);
+  if (phone) {
+    var s = phone.replace(/\s*(x|ext\.?)\s*\d+$/i, '');
+    var digits = s.replace(/\D/g, '');
+    var phoneOk = /^\+?[0-9\s().-]+$/.test(s) &&
+      (s.charAt(0) === '+' ? digits.length >= 7 && digits.length <= 15
+        : digits.length === 10 || (digits.length === 11 && digits.charAt(0) === '1'));
+    if (!phoneOk) return 'that phone number does not look complete';
+  }
   var email = clean(p.email, MAX_LEN.email);
   if (!email || !EMAIL_RE.test(email)) return 'a valid email is required';
   if (!clean(p.type, MAX_LEN.type)) return 'type is required';

@@ -61,6 +61,20 @@ function doPostInner(e) {
      — ok back, no row, no email. */
   if (spamVerdict(p) === 'drop') return jsonOut({ ok: true });
 
+  /* Phone is optional, but a filled-in number must look like one —
+     same rule the page checks (phoneOk in src/studio.ts); keep in
+     sync. 10 digits (or 11 starting with 1), or + and 7-15 digits
+     (E.164); a trailing extension is ignored. */
+  var phone = String(p.phone || '').trim();
+  if (phone) {
+    var s = phone.replace(/\s*(x|ext\.?)\s*\d+$/i, '');
+    var digits = s.replace(/\D/g, '');
+    var phoneOk = /^\+?[0-9\s().-]+$/.test(s) &&
+      (s.charAt(0) === '+' ? digits.length >= 7 && digits.length <= 15
+        : digits.length === 10 || (digits.length === 11 && digits.charAt(0) === '1'));
+    if (!phoneOk) return jsonOut({ ok: false, error: 'that phone number does not look complete' });
+  }
+
   /* Spam guard — drop a repeat of the same email + event date inside
      5 minutes. The lock keeps two simultaneous posts from both
      slipping through; if the lock can't be had, check the cache

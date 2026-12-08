@@ -398,6 +398,23 @@
          * Marks a field invalid (or clears it) and reports whether it is valid.
          */
         function mark(fieldId: string, bad: boolean): boolean { document.getElementById(fieldId).classList.toggle('invalid', bad); return !bad; }
+        /**
+         * Phone is optional, but a filled-in number must look like one:
+         * 10 digits (or 11 starting with 1), or + and 7-15 digits
+         * (E.164); spaces, dashes, dots and parens are fine, and a
+         * trailing extension is ignored. The backend checks the same
+         * rule (doPostInner in apps-script/01-endpoints.gs) — keep the
+         * two in sync.
+         */
+        function phoneOk(v: string): boolean {
+          if (!v) return true;
+          const s = v.replace(/\s*(x|ext\.?)\s*\d+$/i, '');
+          if (!/^\+?[0-9\s().-]+$/.test(s)) return false;
+          const digits = s.replace(/\D/g, '');
+          if (s.charAt(0) === '+') return digits.length >= 7 && digits.length <= 15;
+          return digits.length === 10 || (digits.length === 11 && digits.charAt(0) === '1');
+        }
+
 
         /**
          * Shows the result panel: a thank-you on a confirmed send, the
@@ -421,7 +438,8 @@
         }
 
         /**
-         * Validates the inquiry form (name, email format, type, date
+         * Validates the inquiry form (name, email format, phone if
+         * given, type, date
          * unless flexible) and marks the bad fields.
          */
         function validateForm(): boolean {
@@ -429,6 +447,7 @@
           ok = mark('f-name', !val('inName')) && ok;
           var email = val('inEmail');
           ok = mark('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && ok;
+          ok = mark('f-phone', !phoneOk(val('inPhone'))) && ok;
           ok = mark('f-type', !val('inType')) && ok;
           var flex = flexBox.checked;
           var dateBad = !flex && (!val('inDate') || val('inDate') < dateInput.min);
